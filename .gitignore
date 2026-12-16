@@ -1,0 +1,15 @@
+# Nunca subir para o GitHub: dados reais e arquivos de trabalho
+bkp/
+teste/
+*.zip
+*.json
+!manifest.webmanifest
+*.ofx
+*.csv
+*.pdf
+*.xlsx
+*.txt
+CONTEXTO.md
+Claude outputs/
+desktop.ini
+Thumbs.db

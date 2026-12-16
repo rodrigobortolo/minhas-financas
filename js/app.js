@@ -1,0 +1,105 @@
+// A tela: qual aba está aberta, qual mês está escolhido, e o começo de tudo.
+// Cada aba é um arquivo que se cadastra em window.Telas com uma função desenhar(main).
+{
+const App = window.App = {
+  mes: U.mesDe(U.hoje()),
+  aba: 'inicio',
+  filtro: {},     // filtros da aba Lançamentos (categoria, conta, busca…), também usados por atalhos do Início
+
+  desenhar() {
+    const main = $('tela');
+    const tela = Banco.podeUsar() ? (Telas[App.aba] || Telas.inicio) : Telas.entrar;
+    // Cabeçalho: mês e saldo
+    $('mes-nome').textContent = U.maiuscula(U.nomeMes(App.mes));
+    $('perfil-nome').textContent = Banco.nomePerfil() || '—';
+    $('perfil-bt').hidden = !Banco.podeUsar() || !Banco.perfis.length;
+    $('mes-hoje').classList.toggle('escondido', App.mes === U.mesDe(U.hoje()));
+    $('mesnav').style.visibility = tela.usaMes ? '' : 'hidden';
+    $('topo-saldo').textContent = Banco.podeUsar() ? U.dinheiro(Calc.saldoTotal(U.hoje())) : '—';
+    $('novo').hidden = !Banco.podeUsar();
+    document.querySelectorAll('.abas a').forEach(a => a.setAttribute('aria-current', a.hash === '#' + App.aba ? 'page' : 'false'));
+    desenharFaixa();
+    // A faixa presa do extrato fica logo abaixo das abas (no celular as abas ficam embaixo)
+    const abas = document.querySelector('.abas');
+    document.documentElement.style.setProperty('--abas-h', (getComputedStyle(abas).position === 'sticky' ? abas.offsetHeight : 0) + 'px');
+    const rolagem = scrollY;
+    tela.desenhar(main);
+    if (App._mesmaAba) scrollTo(0, rolagem);
+    App._mesmaAba = true;
+  },
+
+  irPara(aba, filtro) {
+    if (filtro) App.filtro = filtro;
+    if (location.hash !== '#' + aba) location.hash = aba; else { App.aba = aba; App._mesmaAba = false; App.desenhar(); scrollTo(0, 0); }
+  },
+
+  // Modo compacto (botão na aba Lançamentos): vale para todas as listas de lançamentos
+  aplicarCompacto() { document.body.classList.toggle('compacto', U.pref('compacto') === '1'); },
+
+  mudarMes(n) { App.mes = U.somarMes(App.mes, n); App.desenhar(); }
+};
+
+// Faixa amarela de avisos: erro da nuvem ou boas-vindas
+function desenharFaixa() {
+  const f = $('faixa');
+  if (Banco.erro) { f.innerHTML = `<span>⚠️ ${esc(Banco.erro)}</span><button class="bt peq" id="fx-tentar">Tentar de novo</button>`; f.hidden = false;
+    $('fx-tentar').onclick = () => location.reload();
+    return; }
+  const novato = Banco.podeUsar() && !Calc.lancs().length && !localStorage.getItem('financas-boas-vindas');
+  if (novato) {
+    f.innerHTML = `<span>👋 <b>Bem-vindo!</b> Comece cadastrando sua conta do banco e seus cartões em <b>Ajustes</b>. Depois é só tocar em <b>＋</b> a cada gasto.</span>
+      <span class="acoes"><a class="bt peq forte" href="#ajustes">Ir para Ajustes</a><button class="bt peq" id="fx-ok">Entendi</button></span>`;
+    f.hidden = false;
+    $('fx-ok').onclick = () => { try { localStorage.setItem('financas-boas-vindas', '1'); } catch {} App.desenhar(); };
+    return;
+  }
+  f.hidden = true;
+}
+
+// Depois de carregar: cria as categorias padrão (só na primeira vez) e as contas que se repetem
+let preparando = false;
+async function preparar() {
+  if (preparando || !Banco.pronto || !Banco.podeUsar()) return;
+  preparando = true;
+  try {
+    if (!Banco.de('categoria').length && !Banco.de('conta').length && !Banco.de('lanc').length) await Banco.salvar(Calc.itensIniciais());
+    const {lancs, recs} = Calc.gerarRecorrentes();
+    if (lancs.length) await Banco.salvar([...lancs, ...recs]);
+  } catch (e) { Banco.erro = 'Não consegui preparar os dados: ' + e.message; }
+  preparando = false;
+}
+
+// Troca de aba pelo endereço (#inicio, #lancamentos…): o botão Voltar do celular funciona
+function lerHash() {
+  const aba = location.hash.slice(1);
+  App._mesmaAba = App.aba === aba;
+  App.aba = Telas[aba] ? aba : 'inicio';
+  App.desenhar();
+  if (!App._mesmaAba) scrollTo(0, 0);
+}
+addEventListener('hashchange', lerHash);
+
+$('mes-ant').onclick = () => App.mudarMes(-1);
+$('mes-prox').onclick = () => App.mudarMes(1);
+$('mes-hoje').onclick = () => { App.mes = U.mesDe(U.hoje()); App.desenhar(); };
+$('novo').onclick = () => Lancamentos.abrir();
+$('perfil-bt').onclick = () => Perfis.escolher();
+
+// Atalhos de teclado: N = novo lançamento, ← → = mês anterior/próximo
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || $('dlg').open || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+  if (e.key === 'n' || e.key === 'N') { e.preventDefault(); if (Banco.podeUsar()) Lancamentos.abrir(); }
+  if (e.key === 'ArrowLeft' && Telas[App.aba]?.usaMes) App.mudarMes(-1);
+  if (e.key === 'ArrowRight' && Telas[App.aba]?.usaMes) App.mudarMes(1);
+});
+
+// Virou o dia com o app aberto (ou voltou de outro app): recalcula
+document.addEventListener('visibilitychange', () => { if (!document.hidden) preparar().then(() => App.desenhar()); });
+
+App.aplicarCompacto();
+App.aba = Telas[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio';
+Banco.iniciar(async () => {
+  App.desenhar();
+  if (!preparando && Banco.pronto && Banco.podeUsar()) { await preparar(); App.desenhar(); }
+});
+}
