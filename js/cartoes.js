@@ -71,7 +71,7 @@ Telas.cartoes = {
             <button class="bt" data-editar="${k.id}">✏️ Editar cartão</button>
           </div>
           ${proximas.length > 1 ? `<div class="proximas" aria-label="Faturas">${proximas.map(f => { const x = Calc.fatura(k, f); return `<button data-k="${k.id}" data-ir="${f}" aria-pressed="${f === fat}"><span class="mut">${U.nomeMes(f, 'ano')}</span><b class="n">${U.dinheiro(x.total)}</b></button>`; }).join('')}</div>` : ''}
-          ${fa.itens.length ? `<div class="lancs k-lista" style="margin-top:10px">${Lancamentos.cabecalho()}${fa.itens.map(l => Lancamentos.linha(l)).join('')}</div>` : '<p class="vazio">Nenhuma compra nesta fatura.</p>'}
+          ${fa.itens.length ? `<div class="lancs k-lista" style="margin-top:10px">${Lancamentos.cabecalho(false)}${fa.itens.map(l => Lancamentos.linha(l)).join('')}</div>` : '<p class="vazio">Nenhuma compra nesta fatura.</p>'}
           ${fa.pagamentos.length ? `<p class="mut" style="font-size:13px">Pagamentos: ${fa.pagamentos.map(p => `<a href="#" data-pgto="${esc(p.id)}">${U.dataCurta(p.data)} · ${U.dinheiro(p.valor)} (${esc(Banco.pegar(p.conta)?.nome || '')})</a>`).join(' · ')}</p>` : ''}
         </div>
       </article>`;
@@ -83,7 +83,7 @@ Telas.cartoes = {
 
     $('k-novo').onclick = () => K.form();
     App.ligarModo(main);
-    main.querySelectorAll('#l-obs').forEach(b => b.onclick = () => { U.pref('tab-obs', U.pref('tab-obs') === '1' ? '0' : '1'); App.aplicarCompacto(); App.desenhar(); });
+    Lancamentos.ligarCabecalho(main);
     if ($('k-ligar')) $('k-ligar').onclick = () => K.abrirLigar();
     const muda = (id, abrir) => { const s = abertos(); abrir ? s.add(id) : s.delete(id); U.pref('cartoes-abertos', [...s].join(',')); App.desenhar(); };
     main.querySelectorAll('[data-abrir]').forEach(b => b.onclick = () => muda(b.dataset.abrir, true));

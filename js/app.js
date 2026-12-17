@@ -15,6 +15,7 @@ const App = window.App = {
     $('perfil-bt').hidden = !Banco.podeUsar() || !Banco.perfis.length;
     $('mes-hoje').classList.toggle('escondido', App.mes === U.mesDe(U.hoje()));
     $('mesnav').style.visibility = tela.usaMes ? '' : 'hidden';
+    $('mes-cal').hidden = !Banco.podeUsar();
     $('mesnav').classList.toggle('sem-mes', !tela.usaMes);   // no celular some de vez (não ocupa espaço)
     $('topo-saldo').textContent = Banco.podeUsar() ? U.dinheiro(Calc.saldoTotal(U.hoje())) : '—';
     $('novo').hidden = !Banco.podeUsar();
@@ -110,6 +111,31 @@ addEventListener('hashchange', lerHash);
 $('mes-ant').onclick = () => App.mudarMes(-1);
 $('mes-prox').onclick = () => App.mudarMes(1);
 $('mes-hoje').onclick = () => { App.mes = U.mesDe(U.hoje()); App.desenhar(); };
+// 📅 Calendário: anos e meses (com quantos lançamentos cada um tem) para ir direto a uma data antiga
+$('mes-cal').onclick = () => {
+  const n = new Map();
+  for (const l of Calc.lancs()) { const m = l.natureza === 'transf' || l.natureza === 'fatura' ? U.mesDe(l.data) : Calc.mesRef(l); n.set(m, (n.get(m) || 0) + 1); }
+  const meses = [...n.keys(), App.mes, U.mesDe(U.hoje())].sort();
+  const anos = [];
+  for (let a = +meses[meses.length - 1].slice(0, 4); a >= +meses[0].slice(0, 4); a--) anos.push(a);
+  Dlg.abrir({
+    titulo: '📅 Ir para o mês',
+    largo: true,
+    textoSalvar: 'Fechar',
+    corpo: `<div class="acoes" style="margin-bottom:8px"><label style="display:flex;gap:6px;align-items:center;color:var(--ink)">Mês e ano<input type="month" id="cal-mes" value="${App.mes}" style="width:180px"></label>
+        <button type="button" class="bt peq forte" id="cal-ir">Ir</button></div>
+      <div class="cal-meses">${anos.map(a => `<div class="gf-ano">${a}</div>${Array.from({length: 12}, (_, i) => {
+        const m = `${a}-${String(i + 1).padStart(2, '0')}`, q = n.get(m) || 0;
+        return `<button type="button" data-ir-mes="${m}" class="${q ? '' : 'vazio'}${m === App.mes ? ' atual' : ''}" title="${U.nomeMes(m)}: ${q} lançamentos">${U.MESES[i].slice(0, 3)}<span>${q || '–'}</span></button>`; }).join('')}`).join('')}</div>`,
+    aoAbrir() {
+      const ir = m => { if (!/^\d{4}-\d{2}$/.test(m)) return; App.mes = m; Dlg.fechar(); App.desenhar(); };
+      document.querySelectorAll('[data-ir-mes]').forEach(b => b.onclick = () => ir(b.dataset.irMes));
+      $('cal-ir').onclick = () => ir($('cal-mes').value);
+      document.querySelector('.cal-meses .atual')?.scrollIntoView({block: 'center'});
+    },
+    salvar: async () => {}
+  });
+};
 $('novo').onclick = () => Lancamentos.abrir();
 $('perfil-bt').onclick = () => Perfis.escolher();
 

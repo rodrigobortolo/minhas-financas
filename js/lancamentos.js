@@ -20,8 +20,28 @@ function linhaTabela({attrs, data, ic, desc, cat, onde, info, valor, cls, botao,
   </div>`;
 }
 // Títulos das colunas (só aparecem no modo Tabela)
-L.cabecalho = () => App.modo() === '2' ? `<div class="lanc-cab"><span>Data</span><span>Descrição</span><span class="t-cat">Categoria</span><span class="t-onde">Conta</span><span class="t-info"></span><span class="t-v">Valor</span><span></span>
-  <span class="t-obs"><button type="button" class="obs-bt" id="l-obs" title="${U.pref('tab-obs') === '1' ? 'Esconder' : 'Mostrar'} a coluna de observações">📝 ${U.pref('tab-obs') === '1' ? 'Observação ◂' : '▸'}</button></span></div>` : '';
+// Títulos das colunas (só no modo Tabela): tocar ordena; o 📝 abre e fecha a coluna de observações
+L.ordem = () => { const [campo, dir] = (U.pref('tab-ordem') || 'data:').split(':'); return {campo: campo || 'data', dir: dir || (U.pref('ordem') === 'asc' ? 'asc' : 'desc')}; };
+L.cabecalho = (ordenar = true) => {
+  if (App.modo() !== '2') return '';
+  const o = L.ordem(), obs = U.pref('tab-obs') === '1';
+  const t = (campo, txt, cls = '') => `<span class="${cls}">${ordenar ? `<button type="button" class="ord-bt${o.campo === campo ? ' ativo' : ''}" data-ordenar="${campo}" title="Ordenar por ${txt.toLowerCase()}">${txt}${o.campo === campo ? (o.dir === 'asc' ? ' ▲' : ' ▼') : ''}</button>` : txt}</span>`;
+  const botaoObs = `<button type="button" class="obs-bt" data-obs title="${obs ? 'Esconder' : 'Mostrar'} a coluna de observações">📝 ${obs ? 'Observação ◂' : '▸'}</button>`;
+  return `<div class="lanc-cab">${t('data', 'Data')}${t('desc', 'Descrição')}${t('cat', 'Categoria', 't-cat')}${t('conta', 'Conta', 't-onde')}<span class="t-info"></span>${t('valor', 'Valor', 't-v')}
+    <span class="t-bt">${obs ? '' : botaoObs}</span>${obs ? `<span class="t-obs">${botaoObs}</span>` : ''}</div>`;
+};
+// Liga os cliques do cabeçalho (ordenar e observações) dentro de um pedaço da tela
+L.ligarCabecalho = onde => {
+  onde.querySelectorAll('[data-ordenar]').forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    const o = L.ordem(), campo = b.dataset.ordenar;
+    const dir = o.campo === campo ? (o.dir === 'asc' ? 'desc' : 'asc') : (campo === 'data' || campo === 'valor' ? 'desc' : 'asc');
+    U.pref('tab-ordem', `${campo}:${dir}`);
+    if (campo === 'data') U.pref('ordem', dir);
+    App.desenhar();
+  });
+  onde.querySelectorAll('[data-obs]').forEach(b => b.onclick = e => { e.stopPropagation(); U.pref('tab-obs', U.pref('tab-obs') === '1' ? '0' : '1'); App.aplicarCompacto(); App.desenhar(); });
+};
 
 L.linha = function (l, contaId) {
   const hoje = U.hoje(), tabela = App.modo() === '2';
@@ -141,6 +161,28 @@ Telas.lancamentos = {
     // Ordem por data: mais recentes primeiro (padrão) ou mais antigos primeiro, como na planilha
     const antigos = U.pref('ordem') === 'asc';
     lista.sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : a.id < b.id ? 1 : -1) * (antigos ? -1 : 1));
+    // Modo Tabela: ordem pela coluna escolhida (tocando no título)
+    const ord = L.ordem(), porColuna = App.modo() === '2' && ord.campo !== 'data';
+    if (porColuna) {
+      // Mesmo sinal que aparece na linha: transferência é + quando entra na conta e − quando sai
+      const idsSinal = typeof f.onde === 'string' && Banco.pegar(f.onde)?.tipo === 'conta' ? [f.onde] : Calc.contas(true).map(c => c.id);
+      const sinal = l => l._fatura || l.natureza === 'despesa' ? -1 : l.natureza === 'receita' ? 1
+        : Math.sign(Math.round(idsSinal.reduce((t, id) => t + Calc.efeito(l, id, true), 0) * 100));
+      const chave = {desc: l => U.simples(l._fatura ? 'fatura ' + l._fatura.cartao.nome : Regras.titulo(l)),
+        cat: l => U.simples(l._fatura ? 'fatura' : l.natureza === 'despesa' || l.natureza === 'receita' ? Calc.cat(l.cat).nome : l.natureza),
+        conta: l => U.simples(l._fatura ? Banco.pegar(l._fatura.cartao.contaPag)?.nome || '' : Calc.onde(l)),
+        valor: l => sinal(l) * l.valor}[ord.campo] || (l => l.data);
+      const m = ord.dir === 'asc' ? 1 : -1;
+      lista.sort((a, b) => { const x = chave(a), y = chave(b); return (x < y ? -1 : x > y ? 1 : a.data < b.data ? -1 : 1) * m; });
+    }
+    // Destaque: as linhas de hoje ou, sem lançamento hoje, as do dia mais perto de hoje
+    let diaDestaque = '';
+    if (lista.length) {
+      const hojeX = U.hoje(), dias = [...new Set(lista.map(l => l.data))];
+      diaDestaque = dias.includes(hojeX) ? hojeX : dias.sort((a, b) => Math.abs(U.diasEntre(a, hojeX)) - Math.abs(U.diasEntre(b, hojeX)) || (b > a ? 1 : -1))[0];
+      if (Math.abs(U.diasEntre(diaDestaque, hojeX)) > 31) diaDestaque = '';
+    }
+    const marcar = html => html.replace(/^<div class="lanc/, '<div class="lanc hoje-lin');
     const hoje = U.hoje(), mesAtual = App.mes === U.mesDe(hoje) && !busca && !periodo;
     const varios = busca || periodo;   // lista com vários meses: o dia mostra o mês e o ano
     const tabela = App.modo() === '2';
@@ -185,7 +227,7 @@ Telas.lancamentos = {
         ${periodo ? `<button class="bt" id="l-periodo" title="Voltar a ver só o mês">📅 ${U.nomeMes(f.de, 'ano')}${f.de !== f.ate ? ' a ' + U.nomeMes(f.ate, 'ano') : ''} ✕</button>` : ''}
         ${filtrado ? '<button class="bt" id="l-limpar">✕ Limpar</button>' : ''}
         <span class="filtros-esp"></span>
-        ${mesAtual && lista.length ? '<button class="bt" id="l-hoje" title="Ir até o dia de hoje na lista">📍 Hoje</button>' : ''}
+        ${mesAtual && lista.length && !porColuna ? '<button class="bt" id="l-hoje" title="Ir até o dia de hoje na lista">📍 Hoje</button>' : ''}
         <button class="bt" id="l-ordem" title="Trocar a ordem das datas">${antigos ? '↑ Mais antigos primeiro' : '↓ Mais recentes primeiro'}</button>
         ${App.botoesModo()}
       </div>`;
@@ -197,11 +239,13 @@ Telas.lancamentos = {
       html += `<div id="l-lista">`;
       // Modo Tabela: uma lista só, com a data em cada linha (o marcador do dia fica escondido, para o 📍 Hoje achar)
       if (tabela) html += `<div class="lancs">${L.cabecalho()}`;
-      for (const [dia, ls] of dias) {
-        if (tabela) { html += `<div class="dia dia-oculta" id="dia-${dia}"></div>${ls.map(l => L.linha(l, f.onde)).join('')}`; continue; }
+      if (porColuna) { dias.clear(); for (const l of lista) { const k = l.data + '|' + (dias.size); dias.set(k, [l]); } }
+      for (const [k, ls] of dias) {
+        const dia = k.slice(0, 10);
+        if (tabela) { html += `${porColuna ? '' : `<div class="dia dia-oculta" id="dia-${dia}"></div>`}${ls.map(l => dia === diaDestaque ? marcar(L.linha(l, f.onde)) : L.linha(l, f.onde)).join('')}`; continue; }
         const sem = new Date(dia + 'T12:00').toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: varios ? 'short' : 'long', year: varios ? 'numeric' : undefined});
         const sd = !varios && ex ? ex.saldoDia.get(dia) : undefined;
-        html += `<div class="dia${dia === hoje ? ' hoje' : ''}" id="dia-${dia}"><span>${dia === hoje ? '📍 Hoje · ' : ''}${U.maiuscula(sem)}</span>${sd !== undefined ? `<span class="n${sd < 0 ? ' sai' : ''}">saldo ${U.dinheiro(sd)}</span>` : ''}</div><div class="lancs">${ls.map(l => L.linha(l, f.onde)).join('')}</div>`;
+        html += `<div class="dia${dia === hoje ? ' hoje' : ''}" id="dia-${dia}"><span>${dia === hoje ? '📍 Hoje · ' : ''}${U.maiuscula(sem)}</span>${sd !== undefined ? `<span class="n${sd < 0 ? ' sai' : ''}">saldo ${U.dinheiro(sd)}</span>` : ''}</div><div class="lancs">${ls.map(l => dia === diaDestaque ? marcar(L.linha(l, f.onde)) : L.linha(l, f.onde)).join('')}</div>`;
       }
       if (tabela) html += '</div>';
       html += `</div><p class="mut" style="font-size:13px;margin-top:14px">${lista.length} lançamento(s). Compras no cartão aparecem no mês da fatura (quando o dinheiro sai de verdade).</p>`;
@@ -219,7 +263,7 @@ Telas.lancamentos = {
     if ($('l-limpar')) $('l-limpar').onclick = () => { App.filtro = {onde: ''}; U.pref('inicio-conta', ''); App.desenhar(); };
     $('l-importar').onclick = () => Bancos.abrir();
     $('l-lote').onclick = () => Regras.lote(f.busca || '');
-    if ($('l-obs')) $('l-obs').onclick = () => { U.pref('tab-obs', U.pref('tab-obs') === '1' ? '0' : '1'); App.aplicarCompacto(); App.desenhar(); };
+    L.ligarCabecalho(main);
     if ($('l-periodo')) $('l-periodo').onclick = () => { const {de, ate, ...resto} = App.filtro; App.filtro = resto; App.desenhar(); };
     if ($('l-voltar')) $('l-voltar').onclick = () => App.voltarAtras();
     $('l-ordem').onclick = () => { U.pref('ordem', antigos ? 'desc' : 'asc'); App.desenhar(); };

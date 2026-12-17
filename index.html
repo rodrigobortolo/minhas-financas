@@ -50,7 +50,7 @@ header{background:var(--fundo-marca);color:#fff;position:relative}
 .mesnav{display:flex;align-items:center;gap:4px;background:#ffffff14;border-radius:999px;padding:3px}
 .mesnav button{width:36px;height:36px;border:0;border-radius:50%;background:none;color:#fff;cursor:pointer;font-size:18px}
 .mesnav button:hover{background:#ffffff22}
-.mesnav b{width:176px;text-align:center;font-weight:700;white-space:nowrap}
+.mesnav b{width:150px;text-align:center;font-weight:700;white-space:nowrap}
 /* O botão Hoje sempre ocupa o seu lugar (só fica invisível): assim a caixa do mês não muda de tamanho */
 .mesnav .hoje-bt{width:58px;border-radius:999px;padding:0;font-size:13px;font-weight:600}
 .mesnav .hoje-bt.escondido{visibility:hidden}
@@ -73,6 +73,7 @@ header{background:var(--fundo-marca);color:#fff;position:relative}
     <div class="mesnav" id="mesnav" aria-label="Mês">
       <button type="button" id="mes-ant" aria-label="Mês anterior">‹</button>
       <b id="mes-nome">—</b>
+      <button type="button" class="mes-cal" id="mes-cal" aria-label="Escolher o mês no calendário" title="Ir para outro mês ou ano">📅</button>
       <button type="button" id="mes-prox" aria-label="Próximo mês">›</button>
       <button type="button" class="hoje-bt escondido" id="mes-hoje">Hoje</button>
     </div>
@@ -224,8 +225,23 @@ body.compacto .dia{margin:8px -4px 2px}
 .lanc-cab .t-obs{text-align:right}
 .obs-bt{border:0;background:none;color:var(--mut);font:inherit;font-weight:700;cursor:pointer;padding:0;white-space:nowrap}
 .obs-bt:hover{color:var(--ink)}
-.lanc-cab{grid-template-columns:46px minmax(0,3fr) minmax(0,1.1fr) minmax(0,.9fr) 112px 116px 78px 28px}
-.lanc.tab{grid-template-columns:46px minmax(0,3fr) minmax(0,1.1fr) minmax(0,.9fr) 112px 116px 78px 28px}
+.lanc-cab .t-bt{text-align:right}
+/* Títulos que ordenam a tabela */
+.ord-bt{border:0;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:0;text-align:inherit;white-space:nowrap}
+.ord-bt:hover,.ord-bt.ativo{color:var(--ink)}
+/* Linha de hoje (ou a mais perto de hoje) em destaque; a linha embaixo do mouse ganha foco */
+.lanc.hoje-lin{background:color-mix(in srgb,var(--acento) 10%,var(--card));box-shadow:inset 4px 0 0 var(--acento)}
+.lanc.hoje-lin .t-dt,.lanc.hoje-lin .d{color:var(--acento)}
+.lancs .lanc:hover,.lancs .lanc:focus-visible{background:color-mix(in srgb,var(--acento) 16%,var(--card));outline:1px solid color-mix(in srgb,var(--acento) 45%,transparent);outline-offset:-1px}
+/* Calendário de meses (cabeçalho) */
+.mes-cal{background:none;border:0;color:#fff;cursor:pointer;font-size:16px;width:32px;height:32px;border-radius:50%}
+.mes-cal:hover{background:#ffffff22}
+.cal-meses{display:grid;grid-template-columns:56px repeat(12,minmax(0,1fr));gap:4px;max-height:60vh;overflow:auto}
+.cal-meses button{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:4px 2px;cursor:pointer;font-size:12px;display:grid;color:var(--ink)}
+.cal-meses button span{font-size:10px;color:var(--mut)}
+.cal-meses button.vazio{opacity:.45}
+.cal-meses button.atual{outline:2px solid var(--acento)}
+@media(max-width:640px){.cal-meses{grid-template-columns:repeat(6,minmax(0,1fr))}.cal-meses .gf-ano{grid-column:1/-1}}
 body.com-obs .lanc.tab .t-obs{display:block;color:var(--mut);font-size:13px}
 body.com-obs .lanc.tab,body.com-obs .lanc-cab{grid-template-columns:46px minmax(0,2.4fr) minmax(0,1fr) minmax(0,.8fr) 100px 112px 74px minmax(0,1.6fr)}
 body.com-obs .lanc-cab .t-obs{text-align:left}
@@ -429,28 +445,28 @@ dialog.largo{width:min(860px,calc(100% - 20px))}
 <div id="dica" hidden></div>
 
 <!-- O ?v= é a versão do app (js/versao.js): ao mudar, o navegador baixa os arquivos novos -->
-<script src="js/versao.js?v=1.15"></script>
-<script src="js/config.js?v=1.15"></script>
-<script src="js/util.js?v=1.15"></script>
-<script src="js/banco.js?v=1.15"></script>
-<script src="js/calculos.js?v=1.15"></script>
-<script src="js/dialogo.js?v=1.15"></script>
-<script src="js/graficos.js?v=1.15"></script>
-<script src="js/inicio.js?v=1.15"></script>
-<script src="js/lancamentos.js?v=1.15"></script>
-<script src="js/cartoes.js?v=1.15"></script>
-<script src="js/orcamento.js?v=1.15"></script>
-<script src="js/metas.js?v=1.15"></script>
-<script src="js/carteira.js?v=1.15"></script>
-<script src="js/ajustes.js?v=1.15"></script>
-<script src="js/importar.js?v=1.15"></script>
-<script src="js/planilha.js?v=1.15"></script>
-<script src="js/perfis.js?v=1.15"></script>
-<script src="js/bancos.js?v=1.15"></script>
-<script src="js/faturas.js?v=1.15"></script>
-<script src="js/regras.js?v=1.15"></script>
-<script src="js/relatorios.js?v=1.15"></script>
-<script src="js/app.js?v=1.15"></script>
-<script src="js/instalar.js?v=1.15"></script>
+<script src="js/versao.js?v=1.16"></script>
+<script src="js/config.js?v=1.16"></script>
+<script src="js/util.js?v=1.16"></script>
+<script src="js/banco.js?v=1.16"></script>
+<script src="js/calculos.js?v=1.16"></script>
+<script src="js/dialogo.js?v=1.16"></script>
+<script src="js/graficos.js?v=1.16"></script>
+<script src="js/inicio.js?v=1.16"></script>
+<script src="js/lancamentos.js?v=1.16"></script>
+<script src="js/cartoes.js?v=1.16"></script>
+<script src="js/orcamento.js?v=1.16"></script>
+<script src="js/metas.js?v=1.16"></script>
+<script src="js/carteira.js?v=1.16"></script>
+<script src="js/ajustes.js?v=1.16"></script>
+<script src="js/importar.js?v=1.16"></script>
+<script src="js/planilha.js?v=1.16"></script>
+<script src="js/perfis.js?v=1.16"></script>
+<script src="js/bancos.js?v=1.16"></script>
+<script src="js/faturas.js?v=1.16"></script>
+<script src="js/regras.js?v=1.16"></script>
+<script src="js/relatorios.js?v=1.16"></script>
+<script src="js/app.js?v=1.16"></script>
+<script src="js/instalar.js?v=1.16"></script>
 </body>
 </html>
