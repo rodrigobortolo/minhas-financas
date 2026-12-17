@@ -519,6 +519,8 @@ async function gravar(a) {
     const rc = Regras.achar(l.desc, l.natureza, l);
     if (rc && Regras.temCondicao(rc)) { if (rc.nome) l.nome = rc.nome; if (rc.cat && Banco.pegar(rc.cat)) l.cat = rc.cat; }
   }
+  // Transferências e investimentos (vencimento de renda fixa, aplicação…): ganham o nome da regra de transferência
+  for (const l of a.novos) if (l.natureza === 'transf' && !l.nome) { const r = Regras.achar(l.desc, 'transf', l); if (r?.nome) l.nome = r.nome; }
   // Regra nova também vale para os outros grupos desta importação que não ganharam nome
   if (regras.length) for (const g of a.grupos) {
     if (g.nome) continue;

@@ -279,6 +279,7 @@ L.abrir = function (l, padrao = {}) {
         <label class="so-cartao">Fatura<select id="f-fatura"></select></label>
         <label class="so-tr">De (sai de)<select id="f-de">${trOpts(x.conta || (x.invest && !x.conta ? 'inv:' + x.invest : ''))}</select></label>
         <label class="so-tr">Para (entra em)<select id="f-para">${trOpts(x.destino || (x.invest && x.conta ? 'inv:' + x.invest : ''))}</select></label>
+        ${!novo && x.natureza === 'transf' && x.desc ? `<label class="so-tr largo">Nome (como quer ver)<input id="f-tnome" autocomplete="off" value="${esc(x.nome || '')}" placeholder="${esc(x.desc)}"><span class="dica-c">Do banco: ${esc(x.desc)}</span></label>` : ''}
         <p class="so-tr largo mut" style="margin:-4px 0 0;font-size:12px">Aplicação: de uma conta para um 🐷 investimento. Resgate ou vencimento (renda fixa, CDB…): do investimento para a conta.</p>
         <label class="check largo so-conta"><input type="checkbox" id="f-pago"${x.pago !== false ? ' checked' : ''}> <span id="f-pago-rot">Já paguei</span></label>
       </div>
@@ -386,6 +387,8 @@ L.abrir = function (l, padrao = {}) {
         base = {natureza, data, valor, conta: invDe ? '' : de, destino: invPara ? '' : para,
           desc: x.natureza === 'transf' && x.desc && (!!x.invest === !!inv) ? x.desc : descPadrao, obs};
         if (inv) base.invest = inv;
+        // Nome legível da transferência (ex.: "Vencimento CDB Porquinho" em vez do texto do banco)
+        if ($('f-tnome')) { const n = Dlg.v('f-tnome').trim(); base.nome = n && n !== base.desc ? n : ''; }
       } else {
         const onde = Banco.pegar(Dlg.v('f-onde'));
         if (!onde) throw new Error('Escolha a conta ou o cartão');
@@ -458,6 +461,7 @@ L.abrir = function (l, padrao = {}) {
           });
           return;
         }
+        if (natureza === 'transf' && !depois[0].nome) delete depois[0].nome;
         if (natureza === 'transf') { delete depois[0].cat; delete depois[0].cartao; delete depois[0].fatura; delete depois[0].pago; if (!base.invest) delete depois[0].invest; }
         else { if (base.cartao) { delete depois[0].conta; delete depois[0].pago; } else { delete depois[0].cartao; delete depois[0].fatura; } delete depois[0].destino; }
         if (x.parc && Dlg.v('f-outras')) {

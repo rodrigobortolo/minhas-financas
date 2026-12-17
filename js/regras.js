@@ -66,7 +66,7 @@ R.achar = function (desc, natureza, l) {
 R.mudancas = function (r) {
   const out = [];
   for (const l of Calc.lancs()) {
-    if (l.natureza !== 'despesa' && l.natureza !== 'receita') continue;
+    if (l.natureza !== 'despesa' && l.natureza !== 'receita' && l.natureza !== 'transf') continue;
     if (!R.casa(r, l) || R.achar(l.desc, l.natureza, l)?.id !== r.id) continue;   // outra regra mais específica ganha
     const depois = {...l};
     if (r.nome) depois.nome = r.nome; else delete depois.nome;
@@ -92,7 +92,7 @@ R.gravar = async function (r, regraAntes) {
 R.secao = function () {
   const regras = R.lista();
   const conta = new Map();
-  for (const l of Calc.lancs()) { if (l.natureza !== 'despesa' && l.natureza !== 'receita') continue; const r = R.achar(l.desc, l.natureza, l); if (r) conta.set(r.id, (conta.get(r.id) || 0) + 1); }
+  for (const l of Calc.lancs()) { if (l.natureza === 'fatura') continue; const r = R.achar(l.desc, l.natureza, l); if (r) conta.set(r.id, (conta.get(r.id) || 0) + 1); }
   const semNome = Calc.lancs().filter(l => l.fitid && !l.nome && (l.natureza === 'despesa' || l.natureza === 'receita')).length;
   return `<section class="caixa largo">
     <h3>🏷️ Nomes e regras <span class="acoes" style="margin-left:auto"><button class="bt peq" id="rg-lote">✏️ Renomear em lote</button><button class="bt peq" id="rg-nova">＋ Regra</button></span></h3>
@@ -125,8 +125,8 @@ R.form = function (r, base = {}) {
     corpo: `<div class="campos">
       <label class="largo">Quando a descrição do banco tiver<input id="rg-chave" value="${esc(x.chave || '')}" placeholder="Ex.: mercado dia" autocomplete="off"></label>
       <label class="largo">Mostrar com o nome<input id="rg-nome" value="${esc(x.nome || '')}" placeholder="Ex.: Mercado Dia" autocomplete="off"></label>
-      <label>Tipo<select id="rg-nat"><option value="despesa"${x.natureza !== 'receita' ? ' selected' : ''}>Despesa</option><option value="receita"${x.natureza === 'receita' ? ' selected' : ''}>Receita</option></select></label>
-      <label>Categoria<select id="rg-cat">${opcoes(x.natureza === 'receita' ? 'receita' : 'despesa')}</select></label>
+      <label>Tipo<select id="rg-nat"><option value="despesa"${x.natureza !== 'receita' && x.natureza !== 'transf' ? ' selected' : ''}>Despesa</option><option value="receita"${x.natureza === 'receita' ? ' selected' : ''}>Receita</option><option value="transf"${x.natureza === 'transf' ? ' selected' : ''}>Transferência / investimento (só o nome)</option></select></label>
+      <label>Categoria<select id="rg-cat">${opcoes(x.natureza || 'despesa')}</select></label>
       <div class="largo caixa-sub"><b style="font-size:13px">Só quando (opcional)</b>
         <div class="campos" style="grid-template-columns:repeat(4,minmax(0,1fr))">
           <label>Do dia<input id="rg-dia1" type="number" min="1" max="31" inputmode="numeric" value="${+x.diaDe || ''}"></label>
@@ -178,7 +178,7 @@ R.lote = function (busca = '') {
   let lista = [];
   const procurar = txt => {
     const b = U.simples(txt).trim();
-    lista = b.length < 2 ? [] : Calc.lancs().filter(l => (l.natureza === 'despesa' || l.natureza === 'receita')
+    lista = b.length < 2 ? [] : Calc.lancs().filter(l => (l.natureza === 'despesa' || l.natureza === 'receita' || l.natureza === 'transf')
       && U.simples(`${l.desc} ${l.nome || ''}`).includes(b)).sort((a, b) => a.data < b.data ? 1 : -1).slice(0, 400);
   };
   const catOpts = (nat, sel) => `<option value="">— não mudar —</option>` + Calc.categorias(nat).map(c => `<option value="${c.id}"${c.id === sel ? ' selected' : ''}>${c.icone || ''} ${esc(c.nome)}</option>`).join('');
