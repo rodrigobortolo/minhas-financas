@@ -6,8 +6,29 @@ const L = window.Lancamentos = {};
 
 // ---------- Uma linha da lista (usada aqui e no Início) ----------
 // contaId: conta escolhida no filtro (o sinal da transferência é pelo lado dela)
+// Linha do modo Tabela: data | descrição | categoria | conta | detalhes | valor | botão (colunas alinhadas)
+function linhaTabela({attrs, data, ic, desc, cat, onde, info, valor, cls, botao, cor}) {
+  return `<div class="lanc tab" role="button" tabindex="0" ${attrs}${cor ? ` style="--cor:${cor}"` : ''}>
+    <span class="t-dt n">${U.dataCurta(data)}</span>
+    <span class="t-desc"><span aria-hidden="true">${ic}</span> ${desc}</span>
+    <span class="t-cat">${cat}</span>
+    <span class="t-onde">${onde}</span>
+    <span class="t-info">${info}</span>
+    <span class="t-v n ${cls}">${valor}</span>
+    <span class="t-bt">${botao || ''}</span>
+  </div>`;
+}
+// Títulos das colunas (só aparecem no modo Tabela)
+L.cabecalho = () => App.modo() === '2' ? '<div class="lanc-cab"><span>Data</span><span>Descrição</span><span class="t-cat">Categoria</span><span class="t-onde">Conta</span><span class="t-info"></span><span class="t-v">Valor</span><span></span></div>' : '';
+
 L.linha = function (l, contaId) {
-  const hoje = U.hoje();
+  const hoje = U.hoje(), tabela = App.modo() === '2';
+  if (l._fatura && tabela) {
+    const k = l._fatura.cartao, atrasada = l.data < hoje, alvo = `data-fatpagar="${k.id}|${l._fatura.fat}"`;
+    return linhaTabela({attrs: alvo, data: l.data, ic: '💳', desc: `Fatura ${esc(k.nome)} · ${U.nomeMes(l._fatura.fat, 'ano')}`, cat: 'Fatura do cartão',
+      onde: esc(Banco.pegar(k.contaPag)?.nome || ''), info: atrasada ? '<span class="pill atraso">⚠ atrasada</span>' : '<span class="pill">a pagar</span>',
+      valor: '−' + U.dinheiro(l.valor), cls: 'sai', botao: `<button type="button" class="bt peq ok-bt" ${alvo}>✓ Paguei</button>`, cor: Calc.corDe(k)});
+  }
   if (l._fatura) {
     // Pré-cadastro: pagamento da fatura que ainda falta, no dia do vencimento (não é gravado; some quando pagar)
     const k = l._fatura.cartao, cor = Calc.corDe(k), atrasada = l.data < hoje;
@@ -42,6 +63,18 @@ L.linha = function (l, contaId) {
   if (l.cartao && l.fatura && l.fatura !== U.mesDe(l.data)) extras.push(`fatura ${U.nomeMes(l.fatura, 'ano')}`);
   if (pendente) extras.push(l.data < hoje ? `<span class="pill atraso">⚠ atrasada</span>` : `<span class="pill">${l.natureza === 'receita' ? 'a receber' : 'a pagar'}</span>`);
   const cor = Calc.corLanc(l);
+  if (tabela) {
+    const info = [];
+    if (pd) info.push(`${pd.n}/${pd.de}`);
+    if (l.prevista) info.push('<span class="pill">📅 prevista</span>');
+    if (l.rec) info.push('<span title="Repete todo mês">🔁</span>');
+    if (l.cartao && l.fatura && l.fatura !== U.mesDe(l.data)) info.push(`fatura ${U.nomeMes(l.fatura, 'ano')}`);
+    if (pendente) info.push(l.data < hoje ? '<span class="pill atraso">⚠ atrasada</span>' : `<span class="pill">${l.natureza === 'receita' ? 'a receber' : 'a pagar'}</span>`);
+    return linhaTabela({attrs: `data-id="${esc(l.id)}"`, data: l.data, ic, desc: esc(Regras.titulo(l)),
+      cat: l.natureza === 'despesa' || l.natureza === 'receita' ? esc(Calc.cat(l.cat).nome) : l.natureza === 'fatura' ? 'Pagamento de fatura' : 'Transferência',
+      onde: esc(Calc.onde(l)), info: info.join(' '), valor: sinal + U.dinheiro(l.valor), cls,
+      botao: pendente ? `<button type="button" class="bt peq ok-bt" data-pagar="${esc(l.id)}">${l.natureza === 'receita' ? '✓ Recebi' : '✓ Paguei'}</button>` : '', cor});
+  }
   return `<div class="lanc${pendente ? ' pendente' : ''}" role="button" tabindex="0" data-id="${esc(l.id)}"${cor ? ` style="--cor:${cor}"` : ''}>
     <span class="ic" aria-hidden="true">${ic}</span>
     <span><span class="d" style="display:block">${esc(Regras.titulo(l))}</span><span class="m">${extras.join('<span aria-hidden="true">·</span>')}</span></span>
@@ -101,7 +134,7 @@ Telas.lancamentos = {
     const antigos = U.pref('ordem') === 'asc';
     lista.sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : a.id < b.id ? 1 : -1) * (antigos ? -1 : 1));
     const hoje = U.hoje(), mesAtual = App.mes === U.mesDe(hoje) && !busca;
-    const compacto = U.pref('compacto') === '1';
+    const tabela = App.modo() === '2';
 
     // Faixa de cima (fica presa ao rolar): o extrato das contas, como na planilha
     const ondeSel = f.onde ? Banco.pegar(f.onde) : null;
@@ -142,7 +175,7 @@ Telas.lancamentos = {
         <span class="filtros-esp"></span>
         ${mesAtual && lista.length ? '<button class="bt" id="l-hoje" title="Ir até o dia de hoje na lista">📍 Hoje</button>' : ''}
         <button class="bt" id="l-ordem" title="Trocar a ordem das datas">${antigos ? '↑ Mais antigos primeiro' : '↓ Mais recentes primeiro'}</button>
-        <button class="bt" id="l-compacto" aria-pressed="${compacto}" title="Uma linha por lançamento">${compacto ? '▤ Normal' : '☰ Compacto'}</button>
+        ${App.botoesModo()}
       </div>`;
     if (!lista.length) html += `<p class="vazio">${filtrado ? 'Nada encontrado com esses filtros.' : 'Nenhum lançamento neste mês. Toque em <b>＋</b> para anotar um gasto.'}</p>`;
     else {
@@ -150,11 +183,15 @@ Telas.lancamentos = {
       const dias = new Map();
       for (const l of lista) { if (!dias.has(l.data)) dias.set(l.data, []); dias.get(l.data).push(l); }
       html += `<div id="l-lista">`;
+      // Modo Tabela: uma lista só, com a data em cada linha (o marcador do dia fica escondido, para o 📍 Hoje achar)
+      if (tabela) html += `<div class="lancs">${L.cabecalho()}`;
       for (const [dia, ls] of dias) {
+        if (tabela) { html += `<div class="dia dia-oculta" id="dia-${dia}"></div>${ls.map(l => L.linha(l, f.onde)).join('')}`; continue; }
         const sem = new Date(dia + 'T12:00').toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: busca ? 'short' : 'long', year: busca ? 'numeric' : undefined});
         const sd = !busca && ex ? ex.saldoDia.get(dia) : undefined;
         html += `<div class="dia${dia === hoje ? ' hoje' : ''}" id="dia-${dia}"><span>${dia === hoje ? '📍 Hoje · ' : ''}${U.maiuscula(sem)}</span>${sd !== undefined ? `<span class="n${sd < 0 ? ' sai' : ''}">saldo ${U.dinheiro(sd)}</span>` : ''}</div><div class="lancs">${ls.map(l => L.linha(l, f.onde)).join('')}</div>`;
       }
+      if (tabela) html += '</div>';
       html += `</div><p class="mut" style="font-size:13px;margin-top:14px">${lista.length} lançamento(s). Compras no cartão aparecem no mês da fatura (quando o dinheiro sai de verdade).</p>`;
     }
     main.innerHTML = html;
@@ -164,12 +201,13 @@ Telas.lancamentos = {
     $('l-busca').oninput = e => { clearTimeout(espera); espera = setTimeout(() => { muda('busca', e.target.value); const b = $('l-busca'); b.focus(); b.setSelectionRange(b.value.length, b.value.length); }, 250); };
     $('l-natureza').onchange = e => muda('natureza', e.target.value);
     $('l-cat').onchange = e => muda('cat', e.target.value);
-    $('l-onde').onchange = e => muda('onde', e.target.value);
+    // Conta escolhida aqui também vale no Início (e o contrário)
+    $('l-onde').onchange = e => { const v = e.target.value; if (!v || Banco.pegar(v)?.tipo === 'conta') U.pref('inicio-conta', v); muda('onde', v); };
     $('l-pend').onchange = e => muda('pendentes', e.target.checked);
-    if ($('l-limpar')) $('l-limpar').onclick = () => { App.filtro = {}; App.desenhar(); };
+    if ($('l-limpar')) $('l-limpar').onclick = () => { App.filtro = {onde: ''}; U.pref('inicio-conta', ''); App.desenhar(); };
     $('l-importar').onclick = () => Bancos.abrir();
     $('l-ordem').onclick = () => { U.pref('ordem', antigos ? 'desc' : 'asc'); App.desenhar(); };
-    $('l-compacto').onclick = () => { U.pref('compacto', compacto ? '0' : '1'); App.aplicarCompacto(); App.desenhar(); };
+    App.ligarModo(main);
     // Hoje: rola até o dia de hoje (ou o dia com lançamento mais perto, antes de hoje)
     if ($('l-hoje')) $('l-hoje').onclick = () => {
       const dias = [...main.querySelectorAll('.dia[id^="dia-"]')].map(e => e.id.slice(4)).filter(d => d <= hoje).sort();

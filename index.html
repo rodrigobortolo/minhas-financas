@@ -191,6 +191,20 @@ body.compacto .lanc .v small{display:none}
 body.compacto .lanc .ok-bt{margin:0;height:26px;padding:0 8px;font-size:12px}
 body.compacto .dia{margin:8px -4px 2px}
 @media(max-width:640px){body.compacto .lanc .m{display:none}}
+/* Modo tabela: data na frente e colunas alinhadas */
+.lanc.tab,.lanc-cab{display:grid;grid-template-columns:46px minmax(0,3fr) minmax(0,1.1fr) minmax(0,.9fr) 112px 116px 78px;gap:0 10px;align-items:center;padding:6px 12px}
+.lanc.tab>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.lanc.tab .t-dt{color:var(--mut);font-weight:700;font-size:13px}
+.lanc.tab .t-desc{font-weight:600;font-size:15px}
+.lanc.tab .t-cat,.lanc.tab .t-onde,.lanc.tab .t-info{color:var(--mut);font-size:13px}
+.lanc.tab .t-v{text-align:right;font-weight:700;font-size:15px}
+.lanc.tab .t-bt{text-align:right}
+.lanc.tab .ok-bt{height:26px;padding:0 8px;font-size:12px;margin:0}
+.lanc-cab{font-size:12px;font-weight:700;color:var(--mut);background:var(--soft);padding-block:6px}
+.lanc-cab .t-v{text-align:right}
+.lanc-cab+.lanc,.dia-oculta+.lanc.tab{border-top:1px solid var(--line)}
+.dia.dia-oculta{height:0;margin:0;padding:0;overflow:hidden}
+@media(max-width:760px){.lanc.tab,.lanc-cab{grid-template-columns:42px minmax(0,1fr) auto auto}.lanc.tab .t-cat,.lanc.tab .t-onde,.lanc.tab .t-info,.lanc-cab .t-cat,.lanc-cab .t-onde,.lanc-cab .t-info{display:none}.lanc.tab .t-bt:empty{display:none}}
 .lancs{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .lanc{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left}
 .lanc:first-child{border-top:0}
@@ -389,28 +403,28 @@ dialog.largo{width:min(860px,calc(100% - 20px))}
 <div id="dica" hidden></div>
 
 <!-- O ?v= é a versão do app (js/versao.js): ao mudar, o navegador baixa os arquivos novos -->
-<script src="js/versao.js?v=1.10"></script>
-<script src="js/config.js?v=1.10"></script>
-<script src="js/util.js?v=1.10"></script>
-<script src="js/banco.js?v=1.10"></script>
-<script src="js/calculos.js?v=1.10"></script>
-<script src="js/dialogo.js?v=1.10"></script>
-<script src="js/graficos.js?v=1.10"></script>
-<script src="js/inicio.js?v=1.10"></script>
-<script src="js/lancamentos.js?v=1.10"></script>
-<script src="js/cartoes.js?v=1.10"></script>
-<script src="js/orcamento.js?v=1.10"></script>
-<script src="js/metas.js?v=1.10"></script>
-<script src="js/carteira.js?v=1.10"></script>
-<script src="js/ajustes.js?v=1.10"></script>
-<script src="js/importar.js?v=1.10"></script>
-<script src="js/planilha.js?v=1.10"></script>
-<script src="js/perfis.js?v=1.10"></script>
-<script src="js/bancos.js?v=1.10"></script>
-<script src="js/faturas.js?v=1.10"></script>
-<script src="js/regras.js?v=1.10"></script>
-<script src="js/relatorios.js?v=1.10"></script>
-<script src="js/app.js?v=1.10"></script>
-<script src="js/instalar.js?v=1.10"></script>
+<script src="js/versao.js?v=1.11"></script>
+<script src="js/config.js?v=1.11"></script>
+<script src="js/util.js?v=1.11"></script>
+<script src="js/banco.js?v=1.11"></script>
+<script src="js/calculos.js?v=1.11"></script>
+<script src="js/dialogo.js?v=1.11"></script>
+<script src="js/graficos.js?v=1.11"></script>
+<script src="js/inicio.js?v=1.11"></script>
+<script src="js/lancamentos.js?v=1.11"></script>
+<script src="js/cartoes.js?v=1.11"></script>
+<script src="js/orcamento.js?v=1.11"></script>
+<script src="js/metas.js?v=1.11"></script>
+<script src="js/carteira.js?v=1.11"></script>
+<script src="js/ajustes.js?v=1.11"></script>
+<script src="js/importar.js?v=1.11"></script>
+<script src="js/planilha.js?v=1.11"></script>
+<script src="js/perfis.js?v=1.11"></script>
+<script src="js/bancos.js?v=1.11"></script>
+<script src="js/faturas.js?v=1.11"></script>
+<script src="js/regras.js?v=1.11"></script>
+<script src="js/relatorios.js?v=1.11"></script>
+<script src="js/app.js?v=1.11"></script>
+<script src="js/instalar.js?v=1.11"></script>
 </body>
 </html>

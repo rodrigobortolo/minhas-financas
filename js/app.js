@@ -29,12 +29,20 @@ const App = window.App = {
   },
 
   irPara(aba, filtro) {
-    if (filtro) App.filtro = filtro;
+    if (filtro) App.filtro = {onde: U.pref('inicio-conta'), ...filtro};
     if (location.hash !== '#' + aba) location.hash = aba; else { App.aba = aba; App._mesmaAba = false; App.desenhar(); scrollTo(0, 0); }
   },
 
   // Modo compacto (botão na aba Lançamentos): vale para todas as listas de lançamentos
-  aplicarCompacto() { document.body.classList.toggle('compacto', U.pref('compacto') === '1'); },
+  // Jeito de mostrar as listas: '0' normal, '1' compacto (uma linha), '2' tabela (data na frente, colunas alinhadas)
+  modo() { const m = U.pref('compacto'); return m === '1' || m === '2' ? m : '0'; },
+  aplicarCompacto() { document.body.classList.toggle('compacto', App.modo() === '1'); document.body.classList.toggle('tabela', App.modo() === '2'); },
+  // Os três botões Normal / Compacto / Tabela (Lançamentos e Cartões)
+  botoesModo() {
+    const m = App.modo(), b = (v, t, tit) => `<button type="button" data-modo="${v}" aria-pressed="${m === v}" title="${tit}">${t}</button>`;
+    return `<span class="seg modo-seg" role="group" aria-label="Jeito de mostrar">${b('0', '▤ Normal', 'Com ícone e detalhes')}${b('1', '☰ Compacto', 'Uma linha por lançamento')}${b('2', '▦ Tabela', 'Data na frente e colunas alinhadas')}</span>`;
+  },
+  ligarModo(onde) { onde.querySelectorAll('[data-modo]').forEach(b => b.onclick = () => { U.pref('compacto', b.dataset.modo); App.aplicarCompacto(); App.desenhar(); }); },
 
   mudarMes(n) { App.mes = U.somarMes(App.mes, n); App.desenhar(); }
 };
@@ -63,6 +71,8 @@ async function preparar() {
   preparando = true;
   try {
     if (!Banco.de('categoria').length && !Banco.de('conta').length && !Banco.de('lanc').length) await Banco.salvar(Calc.itensIniciais());
+    const repetidos = Calc.repetidos();
+    if (repetidos.length) await Banco.apagar(repetidos);
     const {lancs, recs} = Calc.gerarRecorrentes();
     if (lancs.length) await Banco.salvar([...lancs, ...recs]);
   } catch (e) { Banco.erro = 'Não consegui preparar os dados: ' + e.message; }

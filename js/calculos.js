@@ -377,6 +377,34 @@ C.PADRAO = [
   ['despesa', '📦', 'Outros gastos'],
   ['receita', '💰', 'Salário'], ['receita', '💵', 'Renda extra'], ['receita', '📈', 'Rendimentos'], ['receita', '💹', 'Proventos'], ['receita', '➕', 'Outras entradas']
 ];
+// Categorias e contas repetidas (mesmo nome), que aparecem quando o app criou as iniciais e depois veio a cópia:
+// apaga as cópias que nada usa (nenhum lançamento, conta que se repete, regra, orçamento…). Devolve os ids para apagar.
+C.repetidos = function () {
+  const grupos = new Map();
+  for (const x of Banco.lista) {
+    if (x.tipo !== 'categoria' && x.tipo !== 'conta') continue;
+    const k = [x.tipo, x.natureza || x.tipoConta || '', U.simples(x.nome)].join('|');
+    if (!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k).push(x);
+  }
+  const dup = [...grupos.values()].filter(g => g.length > 1);
+  if (!dup.length) return [];
+  // Quem é usado: o id aparece dentro de algum outro item
+  const usados = new Set(), ids = new Set(dup.flat().map(x => x.id));
+  for (const x of Banco.lista) {
+    if (ids.has(x.id)) continue;
+    for (const v of Object.values(x)) {
+      if (typeof v === 'string') { if (ids.has(v)) usados.add(v); }
+      else if (v && typeof v === 'object') { const s = JSON.stringify(v); for (const id of ids) if (s.includes(id)) usados.add(id); }
+    }
+  }
+  const apagar = [];
+  for (const g of dup) {
+    const ordem = [...g].sort((a, b) => (usados.has(b.id) - usados.has(a.id)) || (+b.saldoInicial || 0) - (+a.saldoInicial || 0) || (a.id < b.id ? -1 : 1));
+    apagar.push(...ordem.slice(1).filter(x => !usados.has(x.id) && !(+x.saldoInicial)).map(x => x.id));
+  }
+  return apagar;
+};
 C.itensIniciais = () => [
   ...C.PADRAO.map(([natureza, icone, nome]) => ({id: U.novoId('k'), tipo: 'categoria', natureza, icone, nome})),
   {id: U.novoId('c'), tipo: 'conta', nome: 'Carteira', tipoConta: 'carteira', saldoInicial: 0}

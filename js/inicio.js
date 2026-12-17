@@ -10,6 +10,7 @@ Telas.inicio = {
     const todas = Calc.contas().filter(c => usadas.has(c.id) || +c.saldoInicial);
     let sel = U.pref('inicio-conta');
     if (sel && !todas.some(c => c.id === sel)) sel = '';
+    if (!('onde' in App.filtro)) App.filtro = {...App.filtro, onde: sel};
     const contaSel = sel ? Banco.pegar(sel) : null;
     const mes = App.mes, r = Calc.resumoMes(mes, sel), hoje = U.hoje();
     const mesAtual = mes === U.mesDe(hoje);
@@ -97,7 +98,8 @@ Telas.inicio = {
       ${!mesAtual ? '' : `<p class="mut" style="font-size:13px;margin-top:16px">Dica: as setas ‹ › lá em cima trocam o mês. No computador, a tecla <b>N</b> abre um lançamento novo.</p>`}`;
 
     // Cliques
-    main.querySelectorAll('.seg-contas button').forEach(b => b.onclick = () => { U.pref('inicio-conta', b.dataset.conta); App.desenhar(); });
+    // A conta escolhida aqui vira o filtro da aba Lançamentos
+    main.querySelectorAll('.seg-contas button').forEach(b => b.onclick = () => { U.pref('inicio-conta', b.dataset.conta); App.filtro = {...App.filtro, onde: b.dataset.conta}; App.desenhar(); });
     main.querySelectorAll('[data-pagar]').forEach(b => b.onclick = () => Lancamentos.marcarPago(Banco.pegar(b.dataset.pagar)));
     main.querySelectorAll('[data-fatura]').forEach(b => b.onclick = () => { const [k, f] = b.dataset.fatura.split('|'); Cartoes.pagar(Banco.pegar(k), f); });
     const irCat = e => { const g = e.target.closest('.gbar'); if (!g || g.dataset.cat === '*outras') return; App.irPara('lancamentos', {cat: g.dataset.cat, natureza: 'despesa', ...(sel ? {onde: sel} : {})}); };

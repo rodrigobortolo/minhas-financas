@@ -1,11 +1,12 @@
 // Versão do app. Ao publicar uma versão nova:
 //  1. aumente o número e a data aqui e escreva as novidades (a mais nova primeiro);
 //  2. troque o ?v=... no fim do index.html pelo mesmo número;
-//  3. troque o nome do cache em sw.js (financas-v1.10).
+//  3. troque o nome do cache em sw.js (financas-v1.11).
 window.VERSAO = {
-  numero: '1.10',
+  numero: '1.11',
   data: '17/12/2026',
   novidades: [
+    ['1.11', 'Lançamentos e Cartões: novo modo ▦ Tabela (data na frente e colunas alinhadas: descrição, categoria, conta, valor); a conta escolhida no Início continua escolhida em Lançamentos (e o contrário); categorias e contas repetidas sem uso (como a segunda Carteira) são apagadas sozinhas'],
     ['1.10', 'Metas: nova parte Carteira na B3. Importe a Movimentação e a Posição baixadas da Área do Investidor da B3 (Excel) e veja ações, FIIs, renda fixa e Tesouro separados, com cotas, preço médio, quanto vale hoje, proventos de cada ativo, proventos por ano e o histórico completo de cada um'],
     ['1.9.16', 'Nuvem: tira os caracteres invisíveis que alguns PDFs do Inter trazem (a nuvem recusava a importação com "unsupported Unicode escape sequence")'],
     ['1.9.15', 'Nuvem ligada no site; importar a cópia (JSON) num perfil ainda sem lançamentos troca as categorias e a conta iniciais pelas da cópia (sem duplicar)'],

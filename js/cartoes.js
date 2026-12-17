@@ -13,7 +13,7 @@ Telas.cartoes = {
     const ac = K.acertos(), soltos = ac.pagamentos.length + ac.previstas.criar.length + ac.previstas.apagar.length;
     let html = `<h2 class="tit">Cartões de crédito <span class="acoes">
       ${soltos ? `<button class="bt" id="k-ligar" title="Pagamentos na fatura certa e parcelas que ainda vão vir">🔧 Acertar faturas (${soltos})</button>` : ''}
-      <button class="bt" id="k-compacto" aria-pressed="${U.pref('compacto') === '1'}" title="Uma linha por compra (o mesmo de Lançamentos)">${U.pref('compacto') === '1' ? '▤ Normal' : '☰ Compacto'}</button>
+      ${App.botoesModo()}
       <button class="bt" id="k-novo">＋ Novo cartão</button></span></h2>`;
     if (!cartoes.length) html += `<div class="caixa vazio">Nenhum cartão cadastrado.<br>Cadastre o cartão com o <b>dia do fechamento</b> e o <b>dia do vencimento</b>:<br>assim cada compra cai sozinha na fatura certa.</div>`;
     html += '<div class="cartoes-lista">';
@@ -71,7 +71,7 @@ Telas.cartoes = {
             <button class="bt" data-editar="${k.id}">✏️ Editar cartão</button>
           </div>
           ${proximas.length > 1 ? `<div class="proximas" aria-label="Faturas">${proximas.map(f => { const x = Calc.fatura(k, f); return `<button data-k="${k.id}" data-ir="${f}" aria-pressed="${f === fat}"><span class="mut">${U.nomeMes(f, 'ano')}</span><b class="n">${U.dinheiro(x.total)}</b></button>`; }).join('')}</div>` : ''}
-          ${fa.itens.length ? `<div class="lancs k-lista" style="margin-top:10px">${fa.itens.map(Lancamentos.linha).join('')}</div>` : '<p class="vazio">Nenhuma compra nesta fatura.</p>'}
+          ${fa.itens.length ? `<div class="lancs k-lista" style="margin-top:10px">${Lancamentos.cabecalho()}${fa.itens.map(l => Lancamentos.linha(l)).join('')}</div>` : '<p class="vazio">Nenhuma compra nesta fatura.</p>'}
           ${fa.pagamentos.length ? `<p class="mut" style="font-size:13px">Pagamentos: ${fa.pagamentos.map(p => `<a href="#" data-pgto="${esc(p.id)}">${U.dataCurta(p.data)} · ${U.dinheiro(p.valor)} (${esc(Banco.pegar(p.conta)?.nome || '')})</a>`).join(' · ')}</p>` : ''}
         </div>
       </article>`;
@@ -82,7 +82,7 @@ Telas.cartoes = {
     main.innerHTML = html;
 
     $('k-novo').onclick = () => K.form();
-    $('k-compacto').onclick = () => { U.pref('compacto', U.pref('compacto') === '1' ? '0' : '1'); App.aplicarCompacto(); App.desenhar(); };
+    App.ligarModo(main);
     if ($('k-ligar')) $('k-ligar').onclick = () => K.abrirLigar();
     const muda = (id, abrir) => { const s = abertos(); abrir ? s.add(id) : s.delete(id); U.pref('cartoes-abertos', [...s].join(',')); App.desenhar(); };
     main.querySelectorAll('[data-abrir]').forEach(b => b.onclick = () => muda(b.dataset.abrir, true));
