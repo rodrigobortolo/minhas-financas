@@ -6,6 +6,6 @@
 // Não coloque e-mail aqui: este arquivo é público. Quem vê e altera os dados é decidido pelo Supabase
 // (supabase/financas.sql): cada conta só enxerga as próprias finanças.
 window.NUVEM = {
-  url: '',
-  chave: ''
+  url: 'https://wpvlpqpgunvupqfdkhbe.supabase.co',
+  chave: 'sb_publishable_ehZ0Rdk1YyMZx1DpI58_Mw_EbpbGml8'
 };
