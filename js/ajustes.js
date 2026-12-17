@@ -102,6 +102,8 @@ Telas.ajustes = {
             <label class="bt">📂 Importar Excel, planilha antiga ou JSON<input id="a-arq" type="file" accept=".xlsx,.xls,.json" hidden></label>
             ${Banco.modo === 'nuvem' ? '<button class="bt" id="a-atualizar">↻ Atualizar</button><button class="bt" id="a-sair">Sair</button>' : ''}
           </div>
+          ${Pdfs.suportado ? `<div class="acoes" style="margin-top:10px;font-size:14px">📄 PDFs das faturas (só neste computador): <b>${Pdfs.nomePasta() ? 'pasta ' + esc(Pdfs.nomePasta()) : 'nenhuma pasta'}</b>
+            <button class="bt peq" id="a-pdfs">${Pdfs.nomePasta() ? 'Trocar pasta' : '📁 Escolher pasta'}</button></div>` : ''}
           <p class="mut" style="font-size:13px;margin:10px 0 0">O Excel tem uma aba com todos os lançamentos. Dá para editar e importar de volta: a coluna “ID (não altere)” faz a importação atualizar em vez de duplicar; linhas sem ID viram lançamentos novos. O JSON guarda tudo (contas, cartões, metas…).</p>
         </section>
         <section class="caixa largo" data-sec="tema">
@@ -150,6 +152,7 @@ Telas.ajustes = {
     Perfis.ligar(main);
     Regras.ligar(main);
     $('a-extrato').onclick = () => Bancos.abrir();
+    if ($('a-pdfs')) $('a-pdfs').onclick = () => Pdfs.explicar();
     $('a-xlsx').onclick = () => Importar.exportarExcel().catch(e => U.toast('Erro: ' + e.message));
     $('a-json').onclick = () => Importar.exportarJSON();
     $('a-arq').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) Importar.arquivo(f); };

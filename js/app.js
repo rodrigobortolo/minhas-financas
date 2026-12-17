@@ -152,6 +152,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) prep
 
 App.aplicarCompacto();
 App.aplicarTema();
+Pdfs.iniciar().then(() => { if (Pdfs.nomePasta() && App.aba === 'cartoes') App.desenhar(); });
 App.aba = Telas[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio';
 Banco.iniciar(async () => {
   App.desenhar();

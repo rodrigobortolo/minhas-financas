@@ -67,6 +67,7 @@ Telas.cartoes = {
           <div class="acoes" style="margin-bottom:10px">
             ${fa.falta > 0 ? `<button class="bt forte" data-pagar="${k.id}|${fat}">Pagar fatura (${U.dinheiro(fa.falta)})</button>` : ''}
             <button class="bt" data-compra="${k.id}|${fat}">＋ Compra neste cartão</button>
+            ${Pdfs.suportado ? `<button class="bt" data-verpdf="${k.id}|${fat}" title="Abrir o PDF desta fatura guardado no seu computador${Pdfs.nomePasta() ? ` (pasta ${esc(Pdfs.nomePasta())})` : ''}">📄 Ver PDF</button>` : ''}
             <button class="bt" data-importar="${k.id}">📥 Importar faturas (PDF)</button>
             <button class="bt" data-editar="${k.id}">✏️ Editar cartão</button>
           </div>
@@ -95,6 +96,7 @@ Telas.cartoes = {
     main.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { escolhida[b.dataset.k] = b.dataset.ir; App.desenhar(); });
     main.querySelectorAll('[data-pagar]').forEach(b => b.onclick = () => { const [k, f] = b.dataset.pagar.split('|'); K.pagar(Banco.pegar(k), f); });
     main.querySelectorAll('[data-compra]').forEach(b => b.onclick = () => { const [k, f] = b.dataset.compra.split('|'); Lancamentos.abrir(null, {cartao: k, conta: undefined, fatura: f}); });
+    main.querySelectorAll('[data-verpdf]').forEach(b => b.onclick = () => { const [k, f] = b.dataset.verpdf.split('|'); Pdfs.abrir(Banco.pegar(k), f); });
     main.querySelectorAll('[data-importar]').forEach(b => b.onclick = () => Bancos.abrir());
     main.querySelectorAll('[data-editar]').forEach(b => b.onclick = () => K.form(Banco.pegar(b.dataset.editar)));
     main.querySelectorAll('[data-pgto]').forEach(a => a.onclick = e => { e.preventDefault(); Lancamentos.abrir(Banco.pegar(a.dataset.pgto)); });

@@ -1,11 +1,12 @@
 // Versão do app. Ao publicar uma versão nova:
 //  1. aumente o número e a data aqui e escreva as novidades (a mais nova primeiro);
 //  2. troque o ?v=... no fim do index.html pelo mesmo número;
-//  3. troque o nome do cache em sw.js (financas-v1.16).
+//  3. troque o nome do cache em sw.js (financas-v1.17).
 window.VERSAO = {
-  numero: '1.16',
+  numero: '1.17',
   data: '17/12/2026',
   novidades: [
+    ['1.17', 'Cartões: botão 📄 Ver PDF abre a fatura guardada no seu computador (pasta escolhida uma vez em Ajustes → Dados; nada vai para a internet; Chrome ou Edge no computador)'],
     ['1.16', 'Lançamentos: as linhas de hoje (ou do dia mais perto de hoje) ficam em destaque e a linha embaixo do mouse ganha foco; no modo Tabela, tocar no título da coluna ordena (data, descrição, categoria, conta, valor; de novo inverte); a coluna 📝 escondida não ocupa mais espaço; botão 📅 no cabeçalho para ir direto a qualquer mês e ano, com quantos lançamentos cada um tem'],
     ['1.15', 'Transferências e investimentos também ganham nome legível: campo Nome ao editar (ex.: Vencimento CDB Porquinho), Renomear em lote e regra do tipo Transferência / investimento, que vale nas próximas importações'],
     ['1.14', 'Contas que se repetem ficam criadas até dezembro do ano que vem (antes só até o mês seguinte); botão ＋ 12 meses em Ajustes e aviso no Início 3 meses antes de acabar; repetida com o mesmo valor e dia aparece com ⚠; repetir ao editar não confunde duas cobranças do mesmo nome em dias diferentes (dia 3 e dia 26)'],
