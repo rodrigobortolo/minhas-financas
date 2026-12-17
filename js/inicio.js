@@ -50,7 +50,12 @@ Telas.inicio = {
     // --- Metas ---
     const metas = Banco.de('meta').filter(m => !m.concluida);
 
-    main.innerHTML = `
+    // Perto do fim das contas que se repetem (3 meses antes): oferece continuar por mais 12 meses
+    const hz = Calc.horizonte(), faltam = (+hz.slice(0, 4) * 12 + +hz.slice(5)) - (+hoje.slice(0, 4) * 12 + +hoje.slice(5, 7));
+    const avisoRec = Banco.de('recorrente').some(r => !r.fim || r.fim > hz) && faltam <= 3
+      ? `<div class="caixa-sub" style="margin:8px 0;flex-direction:row;display:flex;flex-wrap:wrap;gap:8px;align-items:center">🔁 As contas que se repetem estão criadas até <b>${U.nomeMes(hz, 'ano')}</b>.
+          <button class="bt peq forte" id="i-rec-mais">Continuar até ${U.nomeMes(U.somarMes(hz, 12), 'ano')}</button></div>` : '';
+    main.innerHTML = `${avisoRec}
       <h2 class="tit" style="text-transform:none">Resumo de ${U.nomeMes(mes)}
         ${todas.length > 1 ? `<div class="seg seg-contas" role="group" aria-label="Qual conta ver">
           <button data-conta="" aria-pressed="${!sel}">Todas</button>
@@ -98,6 +103,7 @@ Telas.inicio = {
       ${!mesAtual ? '' : `<p class="mut" style="font-size:13px;margin-top:16px">Dica: as setas ‹ › lá em cima trocam o mês. No computador, a tecla <b>N</b> abre um lançamento novo.</p>`}`;
 
     // Cliques
+    if ($('i-rec-mais')) $('i-rec-mais').onclick = () => Ajustes.continuarRepetindo();
     // A conta escolhida aqui vira o filtro da aba Lançamentos
     main.querySelectorAll('.seg-contas button').forEach(b => b.onclick = () => { U.pref('inicio-conta', b.dataset.conta); App.filtro = {...App.filtro, onde: b.dataset.conta}; App.desenhar(); });
     main.querySelectorAll('[data-pagar]').forEach(b => b.onclick = () => Lancamentos.marcarPago(Banco.pegar(b.dataset.pagar)));

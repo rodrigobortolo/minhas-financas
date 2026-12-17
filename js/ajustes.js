@@ -26,6 +26,23 @@ Telas.entrar = {
   }
 };
 
+// Criar mais 12 meses das contas que se repetem (com desfazer)
+window.Ajustes = {
+  async continuarRepetindo() {
+    const ate = U.somarMes(Calc.horizonte(), 12);
+    try {
+      const {antes, lancs} = await Calc.mudarHorizonte(ate);
+      U.toast(`Repetindo até ${U.nomeMes(ate, 'ano')}: ${lancs.length} lançamentos criados`, async () => {
+        await Banco.apagar(lancs.map(l => l.id));
+        const recs = Banco.de('recorrente').map(r => ({...r, ultimo: r.ultimo > U.somarMes(ate, -12) ? U.somarMes(ate, -12) : r.ultimo}));
+        await Banco.salvar(recs);
+        if (antes) await Banco.salvar(antes); else await Banco.apagar([Calc.idConfig()]);
+      });
+    } catch (e) { U.toast('Erro: ' + e.message); }
+    App.desenhar();
+  }
+};
+
 // ---------- A aba ----------
 Telas.ajustes = {
   desenhar(main) {
@@ -60,10 +77,16 @@ Telas.ajustes = {
         ${Regras.secao()}
         <section class="caixa largo">
           <h3>Repetem todo mês <small>marque 🔁 num lançamento novo ou ao editar um</small></h3>
+          <div class="acoes" style="gap:6px;margin-bottom:6px;font-size:14px">🔁 Criadas até <b>${U.nomeMes(Calc.horizonte())}</b>
+            <button type="button" class="bt peq" id="a-rec-mais">＋ 12 meses (até ${U.nomeMes(U.somarMes(Calc.horizonte(), 12), 'ano')})</button>
+            <span class="mut" style="font-size:12px">Os meses aparecem em Lançamentos como "a pagar" e "a receber". Para parar uma, toque nela e escolha o último mês.</span></div>
           ${recs.length ? recs.map(r => {
             const parou = r.fim && r.fim < U.mesDe(hoje);
+            // Outra conta que se repete com o mesmo valor, perto do mesmo dia, no mesmo lugar: provavelmente repetida
+            const gemea = !parou && recs.find(o => o !== r && !(o.fim && o.fim < U.mesDe(hoje)) && o.natureza === r.natureza && Math.abs(o.valor - r.valor) < .01
+              && Math.abs(o.dia - r.dia) <= 3 && (r.cartao ? o.cartao === r.cartao : o.conta === r.conta));
             return `<div class="item" role="button" tabindex="0" data-rec="${r.id}" style="cursor:pointer${parou ? ';opacity:.5' : ''}">
-              <div><div class="t">${Calc.cat(r.cat).icone || ''} ${esc(r.desc)}</div><div class="s">dia ${r.dia} · ${esc(Calc.onde(r))}${r.fim ? ` · ${parou ? 'parou em' : 'até'} ${U.nomeMes(r.fim, 'ano')}` : ''}</div></div>
+              <div><div class="t">${Calc.cat(r.cat).icone || ''} ${esc(r.nome || r.desc)}</div><div class="s">${gemea ? `<span class="pill perto" title="Mesmo valor e mesmo dia que “${esc(gemea.nome || gemea.desc)}”: apague uma das duas">⚠ parece repetida</span> ` : ''}dia ${r.dia} · ${esc(Calc.onde(r))}${r.fim ? ` · ${parou ? 'parou em' : 'até'} ${U.nomeMes(r.fim, 'ano')}` : ''}</div></div>
               <div class="v n ${r.natureza === 'receita' ? 'entra' : ''}">${r.natureza === 'receita' ? '+' : ''}${U.dinheiro(r.valor)}</div></div>`;
           }).join('') : '<p class="vazio">Nada se repete ainda. Ao lançar o aluguel ou o salário, marque “Repete todo mês”.</p>'}
         </section>
@@ -111,6 +134,7 @@ Telas.ajustes = {
       h.onclick = trocar; h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); trocar(e); } };
       marcar();
     });
+    $('a-rec-mais').onclick = () => Ajustes.continuarRepetindo();
     main.querySelectorAll('[data-tema]').forEach(b => b.onclick = () => { U.pref('tema', b.dataset.tema); App.aplicarTema(); App.desenhar(); });
     const abrirCom = (sel, fn) => main.querySelectorAll(sel).forEach(e => {
       e.onclick = () => fn(e);

@@ -276,7 +276,23 @@ const C = window.Calc = {
   // ---------- Contas que se repetem ----------
   // Cria os lançamentos das recorrentes até o mês que vem. Devolve {lancs, recs} para gravar.
   // Cada recorrente lembra o último mês que já criou (ultimo): se você apagar um mês, ele não volta.
-  gerarRecorrentes(ateMes = U.somarMes(U.mesDe(U.hoje()), 1)) {
+  // Até que mês as contas que se repetem ficam criadas: guardado no perfil (Ajustes → Repetem todo mês).
+  // Padrão: dezembro do ano que vem. Nunca menos que o mês que vem.
+  horizonte() {
+    const cfg = Banco.pegar(C.idConfig());
+    const minimo = U.somarMes(U.mesDe(U.hoje()), 1);
+    const ate = cfg?.recAte || `${+U.hoje().slice(0, 4) + 1}-12`;
+    return ate > minimo ? ate : minimo;
+  },
+  idConfig: () => `cfg-${Banco.perfil || 'p1'}`,
+  async mudarHorizonte(ate) {
+    const antes = U.copia(Banco.pegar(C.idConfig()));
+    await Banco.salvar({...(antes || {}), id: C.idConfig(), tipo: 'config', recAte: ate});
+    const {lancs, recs} = C.gerarRecorrentes();
+    if (lancs.length) await Banco.salvar([...lancs, ...recs]);
+    return {antes, lancs};
+  },
+  gerarRecorrentes(ateMes = C.horizonte()) {
     const lancs = [], recs = [];
     for (const r of Banco.de('recorrente')) {
       let m = r.ultimo ? U.somarMes(r.ultimo, 1) : r.inicio;
@@ -292,10 +308,13 @@ const C = window.Calc = {
     return {lancs, recs};
   },
   // Já existe neste mês um lançamento igual ao da conta que se repete? (mesmo tipo, conta/cartão e nome)
+  // Igual = mesmo nome e perto do dia (até 7 dias): assim duas cobranças no mês (dia 3 e dia 26) não se confundem
   temIgual(r, mes) {
     const nomes = new Set([r.desc, r.nome].filter(Boolean).map(U.simples));
+    const dia = U.diaDoMes(mes, +r.dia || 1);
     return C.lancs().some(l => l.natureza === r.natureza && U.mesDe(l.data) === mes && (r.cartao ? l.cartao === r.cartao : l.conta === r.conta)
-      && (l.rec === r.id || nomes.has(U.simples(l.desc)) || nomes.has(U.simples(l.nome || '')) || nomes.has(U.simples(Regras.titulo(l)))));
+      && (l.rec === r.id || (Math.abs(U.diasEntre(l.data, dia)) <= 7
+        && (nomes.has(U.simples(l.desc)) || nomes.has(U.simples(l.nome || '')) || nomes.has(U.simples(Regras.titulo(l)))))));
   },
   lancDaRecorrente(r, mes) {
     const data = U.diaDoMes(mes, +r.dia || 1);
