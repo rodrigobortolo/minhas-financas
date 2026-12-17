@@ -270,6 +270,14 @@ body.compacto .dia{margin:8px -4px 2px}
 .proximas button b{display:block;font-size:14px}
 
 /* Metas e investimentos */
+.cart-classes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
+.cart-cl{text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;cursor:pointer;color:inherit;font:inherit;display:flex;flex-direction:column;gap:1px}
+.cart-cl b{font-size:14px}.cart-cl span{font-size:12px;color:var(--mut)}
+.cart-cl:hover{border-color:var(--acento)}
+.cart-cl.ativo{border-color:var(--acento);box-shadow:inset 0 0 0 1px var(--acento);background:var(--soft)}
+.cart-tab tbody tr{cursor:pointer}.cart-tab tbody tr:hover{background:var(--soft)}
+.cart-tab tr.vendido{opacity:.6}
+.cart-tab td:first-child{min-width:190px}
 .metas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px}
 .meta-c .ic{font-size:28px;line-height:1}
 .meta-c .big{font-size:24px;font-weight:800;margin:6px 0 0}
@@ -381,27 +389,28 @@ dialog.largo{width:min(860px,calc(100% - 20px))}
 <div id="dica" hidden></div>
 
 <!-- O ?v= é a versão do app (js/versao.js): ao mudar, o navegador baixa os arquivos novos -->
-<script src="js/versao.js?v=1.9.16"></script>
-<script src="js/config.js?v=1.9.16"></script>
-<script src="js/util.js?v=1.9.16"></script>
-<script src="js/banco.js?v=1.9.16"></script>
-<script src="js/calculos.js?v=1.9.16"></script>
-<script src="js/dialogo.js?v=1.9.16"></script>
-<script src="js/graficos.js?v=1.9.16"></script>
-<script src="js/inicio.js?v=1.9.16"></script>
-<script src="js/lancamentos.js?v=1.9.16"></script>
-<script src="js/cartoes.js?v=1.9.16"></script>
-<script src="js/orcamento.js?v=1.9.16"></script>
-<script src="js/metas.js?v=1.9.16"></script>
-<script src="js/ajustes.js?v=1.9.16"></script>
-<script src="js/importar.js?v=1.9.16"></script>
-<script src="js/planilha.js?v=1.9.16"></script>
-<script src="js/perfis.js?v=1.9.16"></script>
-<script src="js/bancos.js?v=1.9.16"></script>
-<script src="js/faturas.js?v=1.9.16"></script>
-<script src="js/regras.js?v=1.9.16"></script>
-<script src="js/relatorios.js?v=1.9.16"></script>
-<script src="js/app.js?v=1.9.16"></script>
-<script src="js/instalar.js?v=1.9.16"></script>
+<script src="js/versao.js?v=1.10"></script>
+<script src="js/config.js?v=1.10"></script>
+<script src="js/util.js?v=1.10"></script>
+<script src="js/banco.js?v=1.10"></script>
+<script src="js/calculos.js?v=1.10"></script>
+<script src="js/dialogo.js?v=1.10"></script>
+<script src="js/graficos.js?v=1.10"></script>
+<script src="js/inicio.js?v=1.10"></script>
+<script src="js/lancamentos.js?v=1.10"></script>
+<script src="js/cartoes.js?v=1.10"></script>
+<script src="js/orcamento.js?v=1.10"></script>
+<script src="js/metas.js?v=1.10"></script>
+<script src="js/carteira.js?v=1.10"></script>
+<script src="js/ajustes.js?v=1.10"></script>
+<script src="js/importar.js?v=1.10"></script>
+<script src="js/planilha.js?v=1.10"></script>
+<script src="js/perfis.js?v=1.10"></script>
+<script src="js/bancos.js?v=1.10"></script>
+<script src="js/faturas.js?v=1.10"></script>
+<script src="js/regras.js?v=1.10"></script>
+<script src="js/relatorios.js?v=1.10"></script>
+<script src="js/app.js?v=1.10"></script>
+<script src="js/instalar.js?v=1.10"></script>
 </body>
 </html>

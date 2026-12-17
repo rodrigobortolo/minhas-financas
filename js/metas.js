@@ -56,7 +56,9 @@ Telas.metas = {
           <thead><tr><th>Investimento</th><th>Aplicado</th><th>Saldo</th><th>Rendeu</th><th>Saldo de</th><th></th></tr></thead>
           <tbody>${linhasInv}</tbody></table></div>
         <p class="mut" style="font-size:13px">Use <b>↻ Saldo</b> de vez em quando, copiando o valor que o banco mostra: é assim que o app descobre quanto rendeu.</p>`
-      : '<div class="caixa vazio">Anote onde seu dinheiro está guardado (poupança, CDB, Tesouro…) e acompanhe quanto rende.</div>'}`;
+      : '<div class="caixa vazio">Anote onde seu dinheiro está guardado (poupança, CDB, Tesouro…) e acompanhe quanto rende.</div>'}
+      ${window.Carteira ? Carteira.html() : ''}`;
+    window.Carteira?.ligar(main);
 
     $('m-nova').onclick = () => formMeta();
     $('i-novo').onclick = () => formInvest();

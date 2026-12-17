@@ -202,6 +202,7 @@ function carregarXLSX() {
     document.head.appendChild(s);
   });
 }
+I.carregarXLSX = carregarXLSX;
 const TIPO_NOME = {despesa: 'Despesa', receita: 'Receita', transf: 'Transferência', fatura: 'Pagamento de fatura'};
 
 I.exportarExcel = async function () {
@@ -237,6 +238,8 @@ I.exportarExcel = async function () {
 async function importarExcel(arquivo) {
   await carregarXLSX();
   const wb = XLSX.read(await arquivo.arrayBuffer(), {cellDates: false, cellStyles: true});
+  // Planilha da B3 (Movimentação ou Posição): vai para a Carteira
+  if (!wb.Sheets['Lançamentos'] && window.Carteira?.reconhece(wb)) return Carteira.importar([arquivo]);
   // Não é o Excel exportado pelo app (sem a coluna ID)? Tenta como a planilha antiga de meses lado a lado
   if (!wb.Sheets['Lançamentos'] && Planilha.reconhece(wb)) return Planilha.abrir(wb);
   const ws = wb.Sheets['Lançamentos'] || wb.Sheets[wb.SheetNames[0]];
