@@ -59,7 +59,7 @@ Telas.ajustes = {
         </section>
         ${Regras.secao()}
         <section class="caixa largo">
-          <h3>Repetem todo mês <small>crie marcando 🔁 num lançamento novo</small></h3>
+          <h3>Repetem todo mês <small>marque 🔁 num lançamento novo ou ao editar um</small></h3>
           ${recs.length ? recs.map(r => {
             const parou = r.fim && r.fim < U.mesDe(hoje);
             return `<div class="item" role="button" tabindex="0" data-rec="${r.id}" style="cursor:pointer${parou ? ';opacity:.5' : ''}">
@@ -81,6 +81,13 @@ Telas.ajustes = {
           </div>
           <p class="mut" style="font-size:13px;margin:10px 0 0">O Excel tem uma aba com todos os lançamentos. Dá para editar e importar de volta: a coluna “ID (não altere)” faz a importação atualizar em vez de duplicar; linhas sem ID viram lançamentos novos. O JSON guarda tudo (contas, cartões, metas…).</p>
         </section>
+        <section class="caixa largo" data-sec="tema">
+          <h3>🎨 Tema de cores</h3>
+          <div class="seg" role="group" aria-label="Tema">
+            ${[['oceano', '🌊 Oceano'], ['classico', '🌲 Clássico']].map(([k, n]) => `<button type="button" data-tema="${k}" aria-pressed="${(U.pref('tema') || 'oceano') === k}">${n}</button>`).join('')}
+          </div>
+          <p class="mut" style="font-size:13px;margin:8px 0 0">Oceano: azul, verde-água e verde. Clássico: o verde escuro de antes. Fica guardado neste aparelho.</p>
+        </section>
         <section class="caixa largo">
           <h3>Versão ${esc(v.numero)} <small>${esc(v.data)}</small></h3>
           <ul style="margin:0;padding-left:18px;font-size:14px">${v.novidades.map(([n, t]) => `<li><b>${esc(n)}</b> – ${esc(t)}</li>`).join('')}</ul>
@@ -88,6 +95,23 @@ Telas.ajustes = {
         </section>
       </div>`;
 
+    // Cada parte começa fechada: toque no título para abrir (o app lembra quais ficaram abertas)
+    const abertas = new Set((U.pref('ajustes-abertos') || '').split(',').filter(Boolean));
+    main.querySelectorAll('.grade > section.caixa').forEach((s, i) => {
+      const h = s.querySelector('h3'); if (!h) return;
+      const chave = s.dataset.sec || U.simples(h.firstChild?.textContent || String(i)).trim().split(' ')[0] || String(i);
+      const corpo = document.createElement('div'); corpo.className = 'sec-corpo';
+      while (h.nextSibling) corpo.appendChild(h.nextSibling);
+      s.appendChild(corpo);
+      s.classList.add('sec');
+      const seta = document.createElement('span'); seta.className = 'sec-seta'; seta.setAttribute('aria-hidden', 'true'); h.prepend(seta);
+      h.tabIndex = 0; h.setAttribute('role', 'button');
+      const marcar = () => { const ab = abertas.has(chave); s.classList.toggle('fechada', !ab); h.setAttribute('aria-expanded', ab); };
+      const trocar = e => { if (e.target.closest('button,a,label,input,select')) return; abertas.has(chave) ? abertas.delete(chave) : abertas.add(chave); U.pref('ajustes-abertos', [...abertas].join(',')); marcar(); };
+      h.onclick = trocar; h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); trocar(e); } };
+      marcar();
+    });
+    main.querySelectorAll('[data-tema]').forEach(b => b.onclick = () => { U.pref('tema', b.dataset.tema); App.aplicarTema(); App.desenhar(); });
     const abrirCom = (sel, fn) => main.querySelectorAll(sel).forEach(e => {
       e.onclick = () => fn(e);
       e.onkeydown = ev => { if (ev.key === 'Enter') fn(e); };

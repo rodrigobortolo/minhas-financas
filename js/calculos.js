@@ -283,16 +283,24 @@ const C = window.Calc = {
       if (!m) continue;
       let mudou = false;
       for (; m <= ateMes && (!r.fim || m <= r.fim); m = U.somarMes(m, 1)) {
-        lancs.push(C.lancDaRecorrente(r, m));
+        // Criada a partir de um lançamento antigo: mês que já tem um igual (importado ou lançado à mão) é pulado
+        if (!(r.pularIguais && C.temIgual(r, m))) lancs.push(C.lancDaRecorrente(r, m));
         r.ultimo = m; mudou = true;
       }
       if (mudou) recs.push(r);
     }
     return {lancs, recs};
   },
+  // Já existe neste mês um lançamento igual ao da conta que se repete? (mesmo tipo, conta/cartão e nome)
+  temIgual(r, mes) {
+    const nomes = new Set([r.desc, r.nome].filter(Boolean).map(U.simples));
+    return C.lancs().some(l => l.natureza === r.natureza && U.mesDe(l.data) === mes && (r.cartao ? l.cartao === r.cartao : l.conta === r.conta)
+      && (l.rec === r.id || nomes.has(U.simples(l.desc)) || nomes.has(U.simples(l.nome || '')) || nomes.has(U.simples(Regras.titulo(l)))));
+  },
   lancDaRecorrente(r, mes) {
     const data = U.diaDoMes(mes, +r.dia || 1);
     const l = {id: `l-${r.id}-${mes}`, tipo: 'lanc', natureza: r.natureza, data, desc: r.desc, valor: r.valor, cat: r.cat, rec: r.id};
+    if (r.nome) l.nome = r.nome;
     if (r.cartao) { l.cartao = r.cartao; const k = Banco.pegar(r.cartao); l.fatura = k ? U.faturaDe(data, k) : U.mesDe(data); }
     else { l.conta = r.conta; l.pago = false; }
     return l;

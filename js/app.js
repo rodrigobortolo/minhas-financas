@@ -15,6 +15,7 @@ const App = window.App = {
     $('perfil-bt').hidden = !Banco.podeUsar() || !Banco.perfis.length;
     $('mes-hoje').classList.toggle('escondido', App.mes === U.mesDe(U.hoje()));
     $('mesnav').style.visibility = tela.usaMes ? '' : 'hidden';
+    $('mesnav').classList.toggle('sem-mes', !tela.usaMes);   // no celular some de vez (não ocupa espaço)
     $('topo-saldo').textContent = Banco.podeUsar() ? U.dinheiro(Calc.saldoTotal(U.hoje())) : '—';
     $('novo').hidden = !Banco.podeUsar();
     document.querySelectorAll('.abas a').forEach(a => a.setAttribute('aria-current', a.hash === '#' + App.aba ? 'page' : 'false'));
@@ -29,6 +30,9 @@ const App = window.App = {
   },
 
   irPara(aba, filtro) {
+    // Guarda de onde veio (Relatórios, Início…) para o botão ← Voltar
+    const NOMES = {inicio: 'o Início', relatorios: 'Relatórios', cartoes: 'Cartões', metas: 'Metas', orcamento: 'Orçamento', ajustes: 'Ajustes'};
+    App.voltar = App.aba !== aba && NOMES[App.aba] ? {aba: App.aba, nome: NOMES[App.aba], mes: App.mes, filtro: App.filtro, rolagem: scrollY, alvo: aba} : null;
     if (filtro) App.filtro = {onde: U.pref('inicio-conta'), ...filtro};
     if (location.hash !== '#' + aba) location.hash = aba; else { App.aba = aba; App._mesmaAba = false; App.desenhar(); scrollTo(0, 0); }
   },
@@ -43,6 +47,19 @@ const App = window.App = {
     return `<span class="seg modo-seg" role="group" aria-label="Jeito de mostrar">${b('0', '▤ Normal', 'Com ícone e detalhes')}${b('1', '☰ Compacto', 'Uma linha por lançamento')}${b('2', '▦ Tabela', 'Data na frente e colunas alinhadas')}</span>`;
   },
   ligarModo(onde) { onde.querySelectorAll('[data-modo]').forEach(b => b.onclick = () => { U.pref('compacto', b.dataset.modo); App.aplicarCompacto(); App.desenhar(); }); },
+
+  voltarAtras() {
+    const v = App.voltar; if (!v) return;
+    App.voltar = null; App.filtro = v.filtro; App.mes = v.mes;
+    location.hash = v.aba;
+    setTimeout(() => scrollTo(0, v.rolagem), 60);
+  },
+  // Tema de cores (Ajustes): 'oceano' (azul, verde-água e verde) ou 'classico' (verde escuro)
+  aplicarTema() {
+    const tema = U.pref('tema') || 'oceano';
+    document.documentElement.dataset.tema = tema;
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', tema === 'classico' ? '#0f2b23' : '#0670b8');
+  },
 
   mudarMes(n) { App.mes = U.somarMes(App.mes, n); App.desenhar(); }
 };
@@ -83,6 +100,7 @@ async function preparar() {
 function lerHash() {
   const aba = location.hash.slice(1);
   App._mesmaAba = App.aba === aba;
+  if (App.voltar && App.voltar.alvo !== aba) App.voltar = null;   // foi para outra aba: o Voltar some
   App.aba = Telas[aba] ? aba : 'inicio';
   App.desenhar();
   if (!App._mesmaAba) scrollTo(0, 0);
@@ -107,6 +125,7 @@ addEventListener('keydown', e => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) preparar().then(() => App.desenhar()); });
 
 App.aplicarCompacto();
+App.aplicarTema();
 App.aba = Telas[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio';
 Banco.iniciar(async () => {
   App.desenhar();

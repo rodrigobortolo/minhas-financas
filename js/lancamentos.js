@@ -112,17 +112,23 @@ L.marcarPago = async function (l) {
 Telas.lancamentos = {
   usaMes: true,
   desenhar(main) {
+    // Abriu direto aqui: usa a conta escolhida no Início
+    if (!('onde' in App.filtro)) { const c = U.pref('inicio-conta'); App.filtro = {...App.filtro, onde: Banco.pegar(c)?.tipo === 'conta' ? c : ''}; }
     const f = App.filtro, busca = U.simples(f.busca);
     let lista = Calc.lancs();
-    // Com busca, procura em todos os meses; sem busca, só no mês escolhido
-    if (!busca) lista = lista.filter(l => (l.natureza === 'transf' || l.natureza === 'fatura' ? U.mesDe(l.data) : Calc.mesRef(l)) === App.mes);
+    const mesDo = l => l.natureza === 'transf' || l.natureza === 'fatura' ? U.mesDe(l.data) : Calc.mesRef(l);
+    // Período vindo dos Relatórios (vários meses); com busca, procura em todos os meses; senão, só no mês escolhido
+    const periodo = f.de && f.ate && !busca;
+    if (periodo) lista = lista.filter(l => mesDo(l) >= f.de && mesDo(l) <= f.ate);
+    else if (!busca) lista = lista.filter(l => mesDo(l) === App.mes);
     else lista = lista.filter(l => U.simples(`${l.desc} ${l.nome || ''} ${Calc.cat(l.cat).nome} ${Calc.onde(l)} ${l.obs || ''} ${U.numero(l.valor)}`).includes(busca));
     if (f.natureza) lista = lista.filter(l => l.natureza === f.natureza || (f.natureza === 'transf' && l.natureza === 'fatura'));
-    if (f.cat) lista = lista.filter(l => l.cat === f.cat);
+    if (f.cat === '*sem') lista = lista.filter(l => (l.natureza === 'despesa' || l.natureza === 'receita') && Banco.pegar(l.cat)?.tipo !== 'categoria');
+    else if (f.cat) lista = lista.filter(l => l.cat === f.cat);
     if (f.onde) lista = lista.filter(l => l.conta === f.onde || l.cartao === f.onde || l.destino === f.onde);
     if (f.pendentes) lista = lista.filter(l => !l.cartao && !l.pago && (l.natureza === 'despesa' || l.natureza === 'receita'));
     // Pagamento das faturas que vencem neste mês e ainda faltam pagar (pré-cadastro, no dia do vencimento)
-    if (!busca && !f.cat && (!f.natureza || f.natureza === 'transf')) {
+    if (!busca && !periodo && !f.cat && (!f.natureza || f.natureza === 'transf')) {
       const fim = U.diaDoMes(App.mes, 31);
       for (const x of Calc.faturasAPagar(fim)) {
         if (x.vence < `${App.mes}-01`) continue;
@@ -133,7 +139,8 @@ Telas.lancamentos = {
     // Ordem por data: mais recentes primeiro (padrão) ou mais antigos primeiro, como na planilha
     const antigos = U.pref('ordem') === 'asc';
     lista.sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : a.id < b.id ? 1 : -1) * (antigos ? -1 : 1));
-    const hoje = U.hoje(), mesAtual = App.mes === U.mesDe(hoje) && !busca;
+    const hoje = U.hoje(), mesAtual = App.mes === U.mesDe(hoje) && !busca && !periodo;
+    const varios = busca || periodo;   // lista com vários meses: o dia mostra o mês e o ano
     const tabela = App.modo() === '2';
 
     // Faixa de cima (fica presa ao rolar): o extrato das contas, como na planilha
@@ -156,11 +163,12 @@ Telas.lancamentos = {
     }
     const titulo = ondeSel ? `${cartaoSel ? '💳 ' : ''}${esc(ondeSel.nome)} · ${U.nomeMes(App.mes)}` : `Todas as contas · ${U.nomeMes(App.mes)}`;
     const opc = (v, t, sel) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(t)}</option>`;
-    const filtrado = f.natureza || f.cat || f.onde || f.pendentes || f.busca;
+    const filtrado = f.natureza || f.cat || f.onde || f.pendentes || f.busca || periodo;
     let html = `
+      ${App.voltar ? `<button class="bt peq voltar-bt" id="l-voltar">← Voltar para ${esc(App.voltar.nome)}</button>` : ''}
       <h2 class="tit">Lançamentos <span class="acoes">
         <button class="bt" id="l-importar">🏦 Importar extratos</button></span></h2>
-      <div class="resumo-fixo${busca ? ' apagado' : ''}" style="${cor ? `--cor:${cor}` : ''}" title="${busca ? 'A busca procura em todos os meses; os números são do mês escolhido' : ''}">
+      <div class="resumo-fixo${varios ? ' apagado' : ''}" style="${cor ? `--cor:${cor}` : ''}" title="${busca ? 'A busca procura em todos os meses; os números são do mês escolhido' : ''}">
         <div class="rf-tit"><span class="ponto"></span>${titulo}</div>
         <div class="rf-num">${faixa}</div>
         ${ex && (ex.aReceber || ex.aPagar) ? `<div class="rf-prev">Ainda falta${ex.aReceber ? ` <b class="entra">+${U.dinheiro(ex.aReceber)}</b> a receber` : ''}${ex.aReceber && ex.aPagar ? ' e' : ''}${ex.aPagar ? ` <b class="sai">−${U.dinheiro(ex.aPagar)}</b> a pagar` : ''} → saldo previsto <b>${U.dinheiro(ex.previsto)}</b></div>` : ''}
@@ -168,9 +176,10 @@ Telas.lancamentos = {
       <div class="filtros">
         <input type="search" id="l-busca" placeholder="Buscar em todos os meses…" value="${esc(f.busca || '')}" aria-label="Buscar">
         <select id="l-natureza" aria-label="Tipo">${opc('', 'Todos os tipos', f.natureza)}${opc('despesa', 'Despesas', f.natureza)}${opc('receita', 'Receitas', f.natureza)}${opc('transf', 'Transferências', f.natureza)}</select>
-        <select id="l-cat" aria-label="Categoria">${opc('', 'Todas as categorias', f.cat)}${Calc.categorias().map(c => opc(c.id, `${c.icone || ''} ${c.nome}`, f.cat)).join('')}</select>
+        <select id="l-cat" aria-label="Categoria">${opc('', 'Todas as categorias', f.cat)}${Calc.categorias().map(c => opc(c.id, `${c.icone || ''} ${c.nome}`, f.cat)).join('')}${opc('*sem', '❔ Sem categoria', f.cat)}</select>
         <select id="l-onde" aria-label="Conta ou cartão">${opc('', 'Contas e cartões', f.onde)}${Calc.contas(true).map(c => opc(c.id, c.nome, f.onde)).join('')}${Calc.cartoes(true).map(c => opc(c.id, '💳 ' + c.nome, f.onde)).join('')}</select>
         <label class="bt" style="gap:6px"><input type="checkbox" id="l-pend"${f.pendentes ? ' checked' : ''}> Só a pagar</label>
+        ${periodo ? `<button class="bt" id="l-periodo" title="Voltar a ver só o mês">📅 ${U.nomeMes(f.de, 'ano')}${f.de !== f.ate ? ' a ' + U.nomeMes(f.ate, 'ano') : ''} ✕</button>` : ''}
         ${filtrado ? '<button class="bt" id="l-limpar">✕ Limpar</button>' : ''}
         <span class="filtros-esp"></span>
         ${mesAtual && lista.length ? '<button class="bt" id="l-hoje" title="Ir até o dia de hoje na lista">📍 Hoje</button>' : ''}
@@ -187,8 +196,8 @@ Telas.lancamentos = {
       if (tabela) html += `<div class="lancs">${L.cabecalho()}`;
       for (const [dia, ls] of dias) {
         if (tabela) { html += `<div class="dia dia-oculta" id="dia-${dia}"></div>${ls.map(l => L.linha(l, f.onde)).join('')}`; continue; }
-        const sem = new Date(dia + 'T12:00').toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: busca ? 'short' : 'long', year: busca ? 'numeric' : undefined});
-        const sd = !busca && ex ? ex.saldoDia.get(dia) : undefined;
+        const sem = new Date(dia + 'T12:00').toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: varios ? 'short' : 'long', year: varios ? 'numeric' : undefined});
+        const sd = !varios && ex ? ex.saldoDia.get(dia) : undefined;
         html += `<div class="dia${dia === hoje ? ' hoje' : ''}" id="dia-${dia}"><span>${dia === hoje ? '📍 Hoje · ' : ''}${U.maiuscula(sem)}</span>${sd !== undefined ? `<span class="n${sd < 0 ? ' sai' : ''}">saldo ${U.dinheiro(sd)}</span>` : ''}</div><div class="lancs">${ls.map(l => L.linha(l, f.onde)).join('')}</div>`;
       }
       if (tabela) html += '</div>';
@@ -206,6 +215,8 @@ Telas.lancamentos = {
     $('l-pend').onchange = e => muda('pendentes', e.target.checked);
     if ($('l-limpar')) $('l-limpar').onclick = () => { App.filtro = {onde: ''}; U.pref('inicio-conta', ''); App.desenhar(); };
     $('l-importar').onclick = () => Bancos.abrir();
+    if ($('l-periodo')) $('l-periodo').onclick = () => { const {de, ate, ...resto} = App.filtro; App.filtro = resto; App.desenhar(); };
+    if ($('l-voltar')) $('l-voltar').onclick = () => App.voltarAtras();
     $('l-ordem').onclick = () => { U.pref('ordem', antigos ? 'desc' : 'asc'); App.desenhar(); };
     App.ligarModo(main);
     // Hoje: rola até o dia de hoje (ou o dia com lançamento mais perto, antes de hoje)
@@ -241,6 +252,8 @@ L.abrir = function (l, padrao = {}) {
 
   const ondeOpts = sel => `<optgroup label="Contas">${Calc.contas(true).filter(c => !c.arquivada || c.id === sel).map(c => `<option value="${c.id}"${c.id === sel ? ' selected' : ''}>${esc(c.nome)}</option>`).join('')}</optgroup>`
     + (Calc.cartoes(true).length ? `<optgroup label="Cartões de crédito">${Calc.cartoes(true).filter(c => !c.arquivado || c.id === sel).map(c => `<option value="${c.id}"${c.id === sel ? ' selected' : ''}>💳 ${esc(c.nome)}</option>`).join('')}</optgroup>` : '');
+  // De/Para da transferência: contas e também os investimentos (aplicação e resgate)
+  const trOpts = sel => contaOpts(sel, sel ? '' : '— escolha —') + (Banco.de('invest').length ? `<optgroup label="🐷 Investimentos">${Banco.de('invest').sort((a, b) => a.nome.localeCompare(b.nome)).map(i => `<option value="inv:${i.id}"${'inv:' + i.id === sel ? ' selected' : ''}>🐷 ${esc(i.nome)}</option>`).join('')}</optgroup>` : '');
   const contaOpts = (sel, vazio) => (vazio ? `<option value="">${vazio}</option>` : '') + Calc.contas(true).filter(c => !c.arquivada || c.id === sel).map(c => `<option value="${c.id}"${c.id === sel ? ' selected' : ''}>${esc(c.nome)}</option>`).join('');
 
   Dlg.abrir({
@@ -259,8 +272,9 @@ L.abrir = function (l, padrao = {}) {
         <label class="so-dr">Categoria<select id="f-cat"></select></label>
         <label class="so-dr"><span id="f-onde-rot">Pago com</span><select id="f-onde">${ondeOpts(x.cartao || x.conta)}</select></label>
         <label class="so-cartao">Fatura<select id="f-fatura"></select></label>
-        <label class="so-tr">De (sai da conta)<select id="f-de">${contaOpts(x.conta, x.invest ? '— (investimento)' : '')}</select></label>
-        <label class="so-tr">Para (entra na conta)<select id="f-para">${contaOpts(x.destino, x.invest ? '— (investimento)' : '')}</select></label>
+        <label class="so-tr">De (sai de)<select id="f-de">${trOpts(x.conta || (x.invest && !x.conta ? 'inv:' + x.invest : ''))}</select></label>
+        <label class="so-tr">Para (entra em)<select id="f-para">${trOpts(x.destino || (x.invest && x.conta ? 'inv:' + x.invest : ''))}</select></label>
+        <p class="so-tr largo mut" style="margin:-4px 0 0;font-size:12px">Aplicação: de uma conta para um 🐷 investimento. Resgate ou vencimento (renda fixa, CDB…): do investimento para a conta.</p>
         <label class="check largo so-conta"><input type="checkbox" id="f-pago"${x.pago !== false ? ' checked' : ''}> <span id="f-pago-rot">Já paguei</span></label>
       </div>
       ${novo ? `<div class="caixa-sub so-dr">
@@ -276,6 +290,11 @@ L.abrir = function (l, padrao = {}) {
       ${rec ? `<div class="caixa-sub"><b>🔁 Repete todo mês, dia ${rec.dia}</b>
         <label class="check"><input type="checkbox" id="f-proximos" checked> Mudar também os próximos meses</label>
         <label class="check"><input type="checkbox" id="f-parar"> Ao apagar, parar de repetir (apaga os meses seguintes que ainda não foram pagos)</label></div>` : ''}
+      ${!novo && !rec && !x.parc && (x.natureza === 'despesa' || x.natureza === 'receita') ? `<div class="caixa-sub so-dr">
+        <label class="check"><input type="checkbox" id="f-repetir"> 🔁 Repetir nos próximos meses</label>
+        <label class="so-repetir">Até<select id="f-ate"><option value="">Sempre (até eu parar)</option>${Array.from({length: 36}, (_, i) => U.somarMes(U.mesDe(x.data), i + 1)).map(m => `<option value="${m}">${U.nomeMes(m)}</option>`).join('')}</select>
+          <span class="dica-c">Mês que já tiver um lançamento igual (mesmo nome e conta) é pulado; os que faltam são criados.</span></label>
+      </div>` : ''}
       ${!novo && (x.natureza === 'despesa' || x.natureza === 'receita') ? `<div class="caixa-sub so-dr">
         <label class="check"><input type="checkbox" id="f-regra"> 🏷️ Usar ${doBanco ? 'este nome e ' : ''}esta categoria nos parecidos</label>
         <label class="so-regra">Parecidos = descrição do banco que tem<input id="f-chave" autocomplete="off" value="${esc(regraAtual?.chave || Regras.chave(x.desc || ''))}"></label>
@@ -317,13 +336,14 @@ L.abrir = function (l, padrao = {}) {
       $('f-tipo').onclick = e => {
         const b = e.target.closest('button'); if (!b) return;
         natureza = b.dataset.v;
-        if (natureza === 'transf' && (!$('f-para').value || $('f-para').value === $('f-de').value)) { const outra = Calc.contas().find(c => c.id !== $('f-de').value); if (outra) $('f-para').value = outra.id; }
+        if (natureza === 'transf' && $('f-de').value && (!$('f-para').value || $('f-para').value === $('f-de').value)) { const outra = Calc.contas().find(c => c.id !== $('f-de').value); if (outra) $('f-para').value = outra.id; }
         preencherCats(); mostrar();
       };
       $('f-onde').onchange = () => { faturaMexida = false; mostrar(); };
       $('f-data').onchange = () => { if (!faturaMexida) mostrar(); };
       $('f-fatura').onchange = () => faturaMexida = true;
       if ($('f-parcelas')) $('f-parcelas').oninput = mostrar;
+      if ($('f-repetir')) { const r = () => document.querySelectorAll('.so-repetir').forEach(e => e.hidden = !$('f-repetir').checked); $('f-repetir').onchange = r; r(); }
       // Regra "parecidos": mostra quantos lançamentos têm o texto
       if ($('f-regra')) {
         const info = () => {
@@ -352,10 +372,15 @@ L.abrir = function (l, padrao = {}) {
       let base;
       if (natureza === 'transf') {
         const de = Dlg.v('f-de'), para = Dlg.v('f-para');
-        if (!de && !para) throw new Error('Escolha as contas');
-        if (de === para) throw new Error('Escolha contas diferentes em "De" e "Para"');
-        base = {natureza, data, valor, conta: de, destino: para, desc: x.natureza === 'transf' && x.desc ? x.desc : 'Transferência', obs};
-        if (x.invest) base.invest = x.invest;
+        if (!de || !para) throw new Error('Escolha de onde sai e para onde vai');
+        if (de === para) throw new Error('Escolha lugares diferentes em "De" e "Para"');
+        const invDe = de.startsWith('inv:') ? de.slice(4) : '', invPara = para.startsWith('inv:') ? para.slice(4) : '';
+        if (invDe && invPara) throw new Error('Um dos dois precisa ser uma conta');
+        const inv = invDe || invPara, nomeInv = inv ? Banco.pegar(inv)?.nome : '';
+        const descPadrao = inv ? `${invDe ? 'Resgate' : 'Aplicação'}: ${nomeInv}` : 'Transferência';
+        base = {natureza, data, valor, conta: invDe ? '' : de, destino: invPara ? '' : para,
+          desc: x.natureza === 'transf' && x.desc && (!!x.invest === !!inv) ? x.desc : descPadrao, obs};
+        if (inv) base.invest = inv;
       } else {
         const onde = Banco.pegar(Dlg.v('f-onde'));
         if (!onde) throw new Error('Escolha a conta ou o cartão');
@@ -396,6 +421,22 @@ L.abrir = function (l, padrao = {}) {
       } else {
         const antes = [U.copia(l)], depois = [{...x, ...base, id: l.id, tipo: 'lanc'}];
         if (!depois[0].nome) delete depois[0].nome;
+        // Repetir a partir deste: cria a conta que se repete; os meses que já têm um igual são pulados
+        if (Dlg.v('f-repetir') && natureza !== 'transf') {
+          const ate = Dlg.v('f-ate');
+          const r = {id: U.novoId('r'), tipo: 'recorrente', natureza, desc: base.desc, valor, cat: base.cat, dia: U.dia(data), inicio: U.mesDe(data), ultimo: U.mesDe(data), pularIguais: true};
+          if (base.nome) r.nome = base.nome;
+          if (ate) r.fim = ate;
+          if (base.cartao) r.cartao = base.cartao; else r.conta = base.conta;
+          depois[0].rec = r.id;
+          await Banco.salvar([...depois, r]);
+          const extra = Calc.gerarRecorrentes();
+          if (extra.lancs.length) await Banco.salvar([...extra.lancs, ...extra.recs]);
+          const criados = extra.lancs.filter(o => o.rec === r.id);
+          U.toast(`Vai se repetir todo mês${ate ? ' até ' + U.nomeMes(ate, 'ano') : ''}${criados.length ? ` (${criados.length} ${criados.length > 1 ? 'meses criados' : 'mês criado'})` : ''}`, async () => {
+            await Banco.apagar([r.id, ...extra.lancs.map(o => o.id)]); await Banco.salvar(antes); });
+          return;
+        }
         // Usar nos parecidos: cria (ou muda) a regra e aplica nos outros lançamentos
         if (Dlg.v('f-regra') && natureza !== 'transf') {
           const chave = Regras.norm(Dlg.v('f-chave'));
@@ -412,7 +453,7 @@ L.abrir = function (l, padrao = {}) {
           });
           return;
         }
-        if (natureza === 'transf') { delete depois[0].cat; delete depois[0].cartao; delete depois[0].fatura; delete depois[0].pago; }
+        if (natureza === 'transf') { delete depois[0].cat; delete depois[0].cartao; delete depois[0].fatura; delete depois[0].pago; if (!base.invest) delete depois[0].invest; }
         else { if (base.cartao) { delete depois[0].conta; delete depois[0].pago; } else { delete depois[0].cartao; delete depois[0].fatura; } delete depois[0].destino; }
         if (x.parc && Dlg.v('f-outras')) {
           for (const p of Calc.lancs().filter(o => o.parc?.grupo === x.parc.grupo && o.id !== l.id)) {

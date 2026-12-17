@@ -23,7 +23,13 @@
   --marca:#0f2b23;--acento:light-dark(#0e7a55,#3ccf91);--acento-forte:light-dark(#0b6345,#5fe0a8);
   --entra:light-dark(#0b7a4b,#46d08f);--sai:light-dark(#c0392b,#ff7d6e);
   --s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);
-  --ok:light-dark(#0a8a23,#0aac23);--perto:#d99000;--passou:light-dark(#c62828,#ff6b6b)}
+  --ok:light-dark(#0a8a23,#0aac23);--perto:#d99000;--passou:light-dark(#c62828,#ff6b6b);
+  --fundo-marca:var(--marca);--logo:#3ccf91;--logo-txt:var(--marca);--marca-sub:#b9cfc6;--cartao-fundo:linear-gradient(120deg,#16392e,#0f2b23)}
+/* Tema Oceano: a paleta azul #0794f6, verde-água #06d4c5 e verde #12eb6c */
+:root[data-tema=oceano]{--marca:#0a4f86;--fundo-marca:linear-gradient(115deg,#0670b8,#067f97 60%,#08867a);
+  --acento:light-dark(#0670c0,#2fa6f7);--acento-forte:light-dark(#05589a,#5bbaf9);--s1:light-dark(#0794f6,#2fa6f7);
+  --entra:light-dark(#08844a,#12eb6c);--ok:light-dark(#08844a,#12d466);
+  --logo:linear-gradient(135deg,#0794f6,#06d4c5 55%,#12eb6c);--logo-txt:#fff;--marca-sub:#d6ecfb;--cartao-fundo:linear-gradient(120deg,#0670b8,#06807e)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
 h1,h2,h3{line-height:1.2;letter-spacing:-.01em}
@@ -37,10 +43,10 @@ button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
 <body>
 
 <style>
-header{background:var(--marca);color:#fff;position:relative}
-.topo{max-width:1000px;margin:auto;padding:18px 16px 16px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+header{background:var(--fundo-marca);color:#fff;position:relative}
+.topo{max-width:1000px;margin:auto;padding:14px 16px 12px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
 .logo{display:flex;align-items:center;gap:10px;margin:0;font-size:22px;font-weight:800}
-.logo i{font-style:normal;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#3ccf91;color:var(--marca);font-size:20px}
+.logo i{font-style:normal;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--logo);color:var(--logo-txt);font-size:20px}
 .mesnav{display:flex;align-items:center;gap:4px;background:#ffffff14;border-radius:999px;padding:3px}
 .mesnav button{width:36px;height:36px;border:0;border-radius:50%;background:none;color:#fff;cursor:pointer;font-size:18px}
 .mesnav button:hover{background:#ffffff22}
@@ -52,11 +58,11 @@ header{background:var(--marca);color:#fff;position:relative}
 .perfil-bt{margin-left:46px;border:1px solid #ffffff33;background:#ffffff10;color:#d8e8e1;border-radius:999px;height:26px;padding:0 10px;font-size:13px;font-weight:600;cursor:pointer}
 .perfil-bt:hover{background:#ffffff22;color:#fff}
 .topo-saldo{display:grid;text-align:right}
-.topo-saldo small{color:#b9cfc6;font-size:12px}
+.topo-saldo small{color:var(--marca-sub);font-size:12px}
 .topo-saldo b{font-size:20px}
 .instalar{height:34px;padding:0 12px;border:1px solid #fff6;border-radius:999px;background:none;color:#fff;font-weight:600;font-size:13px;cursor:pointer}
 .instalar:hover{background:#ffffff22}
-@media(max-width:640px){.perfil-bt{margin-left:0;justify-self:start}.topo{padding:12px 14px}.logo{font-size:19px}.topo-saldo{display:none}.mesnav{order:3;width:100%;justify-content:space-between}.mesnav b{flex:1}}
+@media(max-width:640px){.mesnav.sem-mes{display:none}.perfil-bt{margin-left:0;justify-self:start}.topo{padding:12px 14px}.logo{font-size:19px}.topo-saldo{display:none}.mesnav{order:3;width:100%;justify-content:space-between}.mesnav b{flex:1}}
 </style>
 <header>
   <div class="topo">
@@ -78,7 +84,7 @@ header{background:var(--marca);color:#fff;position:relative}
 <style>
 .abas{position:sticky;top:0;z-index:6;background:var(--card);border-bottom:1px solid var(--line)}
 .abas>div{max-width:1000px;margin:auto;padding:0 16px;display:flex;gap:2px;align-items:center;overflow-x:auto;scrollbar-width:none}
-.abas a{flex:none;display:flex;gap:6px;align-items:center;padding:13px 12px 11px;text-decoration:none;color:var(--mut);font-weight:600;border-bottom:3px solid transparent;font-size:15px}
+.abas a{flex:none;display:flex;gap:6px;align-items:center;padding:11px 11px 9px;text-decoration:none;color:var(--mut);font-weight:600;border-bottom:3px solid transparent;font-size:15px}
 .abas a:hover{color:var(--ink)}
 .abas a[aria-current=page]{color:var(--ink);border-bottom-color:var(--acento)}
 .abas .esp{flex:1}
@@ -116,13 +122,13 @@ header{background:var(--marca);color:#fff;position:relative}
 main{max-width:1000px;margin:auto;padding:12px 16px 48px}
 .faixa{max-width:1000px;margin:12px auto 0;padding:12px 16px;background:light-dark(#fff4d6,#3a2e0c);border:1px solid light-dark(#f0d48a,#6b5516);border-radius:12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
 @media(max-width:1032px){.faixa{margin-inline:16px}}
-h2.tit{font-size:22px;margin:18px 0 10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h2.tit{font-size:21px;margin:14px 0 8px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 h2.tit small{font-size:14px;color:var(--mut);font-weight:500}
-.caixa{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.caixa{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .caixa h3{margin:0 0 8px;font-size:17px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .caixa h3 a,.caixa h3 small{font-size:13px;font-weight:600;color:var(--mut)}
 .caixa h3 a{color:var(--acento);text-decoration:none}
-.grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .grade .largo{grid-column:1/-1}
 @media(max-width:760px){.grade{grid-template-columns:minmax(0,1fr)}}
 .vazio{color:var(--mut);text-align:center;padding:24px 8px;font-size:15px}
@@ -131,26 +137,35 @@ h2.tit small{font-size:14px;color:var(--mut);font-weight:500}
 
 /* Números grandes do mês */
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
 .kpi small{display:block;color:var(--mut);font-size:13px;font-weight:600}
-.kpi b{display:block;font-size:clamp(20px,3.4vw,28px);font-weight:800;letter-spacing:-.02em;margin:2px 0}
+.kpi b{display:block;font-size:clamp(19px,3vw,25px);font-weight:800;letter-spacing:-.02em;margin:2px 0}
 .kpi span{font-size:12px;color:var(--mut)}
-.kpi.sobra{background:var(--marca);border-color:var(--marca);color:#fff}
-.kpi.sobra small,.kpi.sobra span{color:#b9cfc6}
+.kpi.sobra{background:var(--fundo-marca);border-color:transparent;color:#fff}
+.kpi.sobra small,.kpi.sobra span{color:var(--marca-sub)}
 @media(max-width:560px){.kpis{grid-template-columns:1fr 1fr}.kpi.sobra{grid-column:1/-1}}
 
 /* Botões */
-.bt{height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 14px;cursor:pointer;white-space:nowrap;font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:6px;justify-content:center;text-decoration:none;color:inherit}
+.bt{height:36px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px;cursor:pointer;white-space:nowrap;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;justify-content:center;text-decoration:none;color:inherit}
 .bt:hover{border-color:var(--acento)}
 .bt.forte{background:var(--acento);border-color:var(--acento);color:#fff}
 .bt.forte:hover{background:var(--acento-forte)}
 @media(prefers-color-scheme:dark){.bt.forte{color:#06231a}}
-.bt.peq{height:32px;padding:0 10px;font-size:13px;border-radius:8px}
+.voltar-bt{margin:10px 0 -4px}
+/* Ajustes: partes que abrem e fecham */
+.sec h3{cursor:pointer;user-select:none;margin:0;justify-content:flex-start;align-items:center;gap:6px}
+.sec h3>button,.sec h3>small,.sec h3>a,.sec h3>label{margin-left:auto}
+.sec .sec-seta::before{content:'▾';display:inline-block;width:14px;color:var(--mut);transition:transform .15s}
+.sec.fechada .sec-seta::before{transform:rotate(-90deg)}
+.sec.fechada .sec-corpo{display:none}
+.sec .sec-corpo{margin-top:10px}
+.sec.fechada{padding-block:10px}
+.bt.peq{height:30px;padding:0 10px;font-size:13px;border-radius:8px}
 .bt.perigo{color:var(--sai)}
 .bt:disabled{opacity:.5;cursor:default}
 .acoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
-.seg button{border:0;background:none;padding:0 12px;height:38px;cursor:pointer;white-space:nowrap;font-weight:600;font-size:14px;color:var(--mut)}
+.seg button{border:0;background:none;padding:0 10px;height:34px;cursor:pointer;white-space:nowrap;font-weight:600;font-size:14px;color:var(--mut)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 
 /* Etiquetas */
@@ -206,10 +221,10 @@ body.compacto .dia{margin:8px -4px 2px}
 .dia.dia-oculta{height:0;margin:0;padding:0;overflow:hidden}
 @media(max-width:760px){.lanc.tab,.lanc-cab{grid-template-columns:42px minmax(0,1fr) auto auto}.lanc.tab .t-cat,.lanc.tab .t-onde,.lanc.tab .t-info,.lanc-cab .t-cat,.lanc-cab .t-onde,.lanc-cab .t-info{display:none}.lanc.tab .t-bt:empty{display:none}}
 .lancs{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.lanc{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left}
+.lanc{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:8px 14px;border-top:1px solid var(--line);cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left}
 .lanc:first-child{border-top:0}
 .lanc:hover{background:light-dark(#fafaf7,#1f2421)}
-.lanc .ic{width:38px;height:38px;border-radius:11px;background:var(--soft);display:grid;place-items:center;font-size:19px}
+.lanc .ic{width:36px;height:36px;border-radius:11px;background:var(--soft);display:grid;place-items:center;font-size:19px}
 .lanc .d{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lanc .m{font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center}
 .lanc .v{text-align:right;font-weight:700;white-space:nowrap}
@@ -243,8 +258,8 @@ body.compacto .dia{margin:8px -4px 2px}
 .item .acoes{grid-column:1/-1;margin-top:4px}
 
 /* Filtros */
-.filtros{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
-.filtros input,.filtros select{height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px}
+.filtros{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.filtros input,.filtros select{height:36px;font-size:14px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px}
 .filtros input[type=search]{flex:1 1 180px}
 .filtros select{max-width:200px}
 @media(max-width:640px){.filtros select{flex:1;max-width:none}}
@@ -252,7 +267,7 @@ body.compacto .dia{margin:8px -4px 2px}
 /* Cartões */
 .cartoes-lista{display:grid;gap:14px}
 .cc{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
-.cc-topo{padding:14px 16px;background:linear-gradient(120deg,#16392e,#0f2b23);color:#fff;display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center}
+.cc-topo{padding:12px 16px;background:var(--cartao-fundo);color:#fff;display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center}
 .cc-topo h3{margin:0;font-size:19px}
 .cc-topo small{color:#ffffffd0}
 .cc-topo .prog{background:#ffffff26;width:220px;max-width:100%;margin-top:6px}
@@ -403,28 +418,28 @@ dialog.largo{width:min(860px,calc(100% - 20px))}
 <div id="dica" hidden></div>
 
 <!-- O ?v= é a versão do app (js/versao.js): ao mudar, o navegador baixa os arquivos novos -->
-<script src="js/versao.js?v=1.11"></script>
-<script src="js/config.js?v=1.11"></script>
-<script src="js/util.js?v=1.11"></script>
-<script src="js/banco.js?v=1.11"></script>
-<script src="js/calculos.js?v=1.11"></script>
-<script src="js/dialogo.js?v=1.11"></script>
-<script src="js/graficos.js?v=1.11"></script>
-<script src="js/inicio.js?v=1.11"></script>
-<script src="js/lancamentos.js?v=1.11"></script>
-<script src="js/cartoes.js?v=1.11"></script>
-<script src="js/orcamento.js?v=1.11"></script>
-<script src="js/metas.js?v=1.11"></script>
-<script src="js/carteira.js?v=1.11"></script>
-<script src="js/ajustes.js?v=1.11"></script>
-<script src="js/importar.js?v=1.11"></script>
-<script src="js/planilha.js?v=1.11"></script>
-<script src="js/perfis.js?v=1.11"></script>
-<script src="js/bancos.js?v=1.11"></script>
-<script src="js/faturas.js?v=1.11"></script>
-<script src="js/regras.js?v=1.11"></script>
-<script src="js/relatorios.js?v=1.11"></script>
-<script src="js/app.js?v=1.11"></script>
-<script src="js/instalar.js?v=1.11"></script>
+<script src="js/versao.js?v=1.12"></script>
+<script src="js/config.js?v=1.12"></script>
+<script src="js/util.js?v=1.12"></script>
+<script src="js/banco.js?v=1.12"></script>
+<script src="js/calculos.js?v=1.12"></script>
+<script src="js/dialogo.js?v=1.12"></script>
+<script src="js/graficos.js?v=1.12"></script>
+<script src="js/inicio.js?v=1.12"></script>
+<script src="js/lancamentos.js?v=1.12"></script>
+<script src="js/cartoes.js?v=1.12"></script>
+<script src="js/orcamento.js?v=1.12"></script>
+<script src="js/metas.js?v=1.12"></script>
+<script src="js/carteira.js?v=1.12"></script>
+<script src="js/ajustes.js?v=1.12"></script>
+<script src="js/importar.js?v=1.12"></script>
+<script src="js/planilha.js?v=1.12"></script>
+<script src="js/perfis.js?v=1.12"></script>
+<script src="js/bancos.js?v=1.12"></script>
+<script src="js/faturas.js?v=1.12"></script>
+<script src="js/regras.js?v=1.12"></script>
+<script src="js/relatorios.js?v=1.12"></script>
+<script src="js/app.js?v=1.12"></script>
+<script src="js/instalar.js?v=1.12"></script>
 </body>
 </html>

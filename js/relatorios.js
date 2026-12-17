@@ -205,7 +205,10 @@ Telas.relatorios = {
     main.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { U.pref('rel-periodo', b.dataset.per); App.desenhar(); });
     if ($('r-ano')) $('r-ano').onchange = e => { if (e.target.value) { U.pref('rel-periodo', e.target.value); App.desenhar(); } };
     main.querySelectorAll('[data-ano]').forEach(e => e.onclick = () => { U.pref('rel-periodo', e.dataset.ano); App.desenhar(); scrollTo(0, 0); });
-    main.querySelectorAll('tr[data-cat]').forEach(e => e.onclick = () => { App.mes = meses[n - 1]; App.irPara('lancamentos', {cat: e.dataset.cat, natureza: 'despesa', ...(sel ? {onde: sel} : {})}); });
+    // Categoria: abre os lançamentos dela no período inteiro do relatório (e não só no último mês)
+    main.querySelectorAll('tr[data-cat]').forEach(e => e.onclick = () => { App.mes = meses[n - 1];
+      const cat = e.dataset.cat && Banco.pegar(e.dataset.cat)?.tipo === 'categoria' ? e.dataset.cat : '*sem';
+      App.irPara('lancamentos', {cat, natureza: 'despesa', de: meses[0], ate: meses[n - 1], ...(sel ? {onde: sel} : {onde: ''})}); });
     main.querySelectorAll('[data-busca]').forEach(e => {
       const ir = () => App.irPara('lancamentos', {busca: e.dataset.busca});
       e.onclick = ir; e.onkeydown = ev => { if (ev.key === 'Enter') ir(); };
