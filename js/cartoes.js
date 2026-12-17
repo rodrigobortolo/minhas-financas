@@ -83,6 +83,7 @@ Telas.cartoes = {
 
     $('k-novo').onclick = () => K.form();
     App.ligarModo(main);
+    main.querySelectorAll('#l-obs').forEach(b => b.onclick = () => { U.pref('tab-obs', U.pref('tab-obs') === '1' ? '0' : '1'); App.aplicarCompacto(); App.desenhar(); });
     if ($('k-ligar')) $('k-ligar').onclick = () => K.abrirLigar();
     const muda = (id, abrir) => { const s = abertos(); abrir ? s.add(id) : s.delete(id); U.pref('cartoes-abertos', [...s].join(',')); App.desenhar(); };
     main.querySelectorAll('[data-abrir]').forEach(b => b.onclick = () => muda(b.dataset.abrir, true));

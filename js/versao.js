@@ -1,11 +1,12 @@
 // Versão do app. Ao publicar uma versão nova:
 //  1. aumente o número e a data aqui e escreva as novidades (a mais nova primeiro);
 //  2. troque o ?v=... no fim do index.html pelo mesmo número;
-//  3. troque o nome do cache em sw.js (financas-v1.12).
+//  3. troque o nome do cache em sw.js (financas-v1.13).
 window.VERSAO = {
-  numero: '1.12',
+  numero: '1.13',
   data: '17/12/2026',
   novidades: [
+    ['1.13', 'Regras com dia do mês e faixa de valor (mesmo texto do banco vira nomes diferentes: Flash - ADTO, Flash - PGTO); ✏️ Renomear em lote (procurar, marcar por dia e valor, dar o nome de uma vez e criar a regra); importar extrato junta a linha do banco com o que você lançou ou que se repete na conta (fica o seu nome e categoria, entra a descrição oficial e vira pago/recebido); modo Tabela com a coluna 📝 Observação (abre e fecha)'],
     ['1.12', 'Tema Oceano (azul, verde-água e verde) e Clássico em Ajustes; Ajustes com as partes fechadas (toque para abrir); editar um lançamento antigo e 🔁 repetir nos próximos meses (até um mês ou sempre), pulando os meses que já têm um igual; transferência de/para um 🐷 investimento (aplicação, resgate, vencimento de renda fixa); Relatórios: categoria abre os lançamentos do período inteiro, "Sem categoria" mostra só os sem categoria e há o botão ← Voltar; telas mais compactas'],
     ['1.11', 'Lançamentos e Cartões: novo modo ▦ Tabela (data na frente e colunas alinhadas: descrição, categoria, conta, valor); a conta escolhida no Início continua escolhida em Lançamentos (e o contrário); categorias e contas repetidas sem uso (como a segunda Carteira) são apagadas sozinhas'],
     ['1.10', 'Metas: nova parte Carteira na B3. Importe a Movimentação e a Posição baixadas da Área do Investidor da B3 (Excel) e veja ações, FIIs, renda fixa e Tesouro separados, com cotas, preço médio, quanto vale hoje, proventos de cada ativo, proventos por ano e o histórico completo de cada um'],

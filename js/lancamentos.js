@@ -7,7 +7,7 @@ const L = window.Lancamentos = {};
 // ---------- Uma linha da lista (usada aqui e no Início) ----------
 // contaId: conta escolhida no filtro (o sinal da transferência é pelo lado dela)
 // Linha do modo Tabela: data | descrição | categoria | conta | detalhes | valor | botão (colunas alinhadas)
-function linhaTabela({attrs, data, ic, desc, cat, onde, info, valor, cls, botao, cor}) {
+function linhaTabela({attrs, data, ic, desc, cat, onde, info, valor, cls, botao, cor, obs = ''}) {
   return `<div class="lanc tab" role="button" tabindex="0" ${attrs}${cor ? ` style="--cor:${cor}"` : ''}>
     <span class="t-dt n">${U.dataCurta(data)}</span>
     <span class="t-desc"><span aria-hidden="true">${ic}</span> ${desc}</span>
@@ -16,10 +16,12 @@ function linhaTabela({attrs, data, ic, desc, cat, onde, info, valor, cls, botao,
     <span class="t-info">${info}</span>
     <span class="t-v n ${cls}">${valor}</span>
     <span class="t-bt">${botao || ''}</span>
+    <span class="t-obs" title="${esc(obs)}">${esc(obs)}</span>
   </div>`;
 }
 // Títulos das colunas (só aparecem no modo Tabela)
-L.cabecalho = () => App.modo() === '2' ? '<div class="lanc-cab"><span>Data</span><span>Descrição</span><span class="t-cat">Categoria</span><span class="t-onde">Conta</span><span class="t-info"></span><span class="t-v">Valor</span><span></span></div>' : '';
+L.cabecalho = () => App.modo() === '2' ? `<div class="lanc-cab"><span>Data</span><span>Descrição</span><span class="t-cat">Categoria</span><span class="t-onde">Conta</span><span class="t-info"></span><span class="t-v">Valor</span><span></span>
+  <span class="t-obs"><button type="button" class="obs-bt" id="l-obs" title="${U.pref('tab-obs') === '1' ? 'Esconder' : 'Mostrar'} a coluna de observações">📝 ${U.pref('tab-obs') === '1' ? 'Observação ◂' : '▸'}</button></span></div>` : '';
 
 L.linha = function (l, contaId) {
   const hoje = U.hoje(), tabela = App.modo() === '2';
@@ -72,7 +74,7 @@ L.linha = function (l, contaId) {
     if (pendente) info.push(l.data < hoje ? '<span class="pill atraso">⚠ atrasada</span>' : `<span class="pill">${l.natureza === 'receita' ? 'a receber' : 'a pagar'}</span>`);
     return linhaTabela({attrs: `data-id="${esc(l.id)}"`, data: l.data, ic, desc: esc(Regras.titulo(l)),
       cat: l.natureza === 'despesa' || l.natureza === 'receita' ? esc(Calc.cat(l.cat).nome) : l.natureza === 'fatura' ? 'Pagamento de fatura' : 'Transferência',
-      onde: esc(Calc.onde(l)), info: info.join(' '), valor: sinal + U.dinheiro(l.valor), cls,
+      onde: esc(Calc.onde(l)), info: info.join(' '), valor: sinal + U.dinheiro(l.valor), cls, obs: l.obs || '',
       botao: pendente ? `<button type="button" class="bt peq ok-bt" data-pagar="${esc(l.id)}">${l.natureza === 'receita' ? '✓ Recebi' : '✓ Paguei'}</button>` : '', cor});
   }
   return `<div class="lanc${pendente ? ' pendente' : ''}" role="button" tabindex="0" data-id="${esc(l.id)}"${cor ? ` style="--cor:${cor}"` : ''}>
@@ -167,6 +169,7 @@ Telas.lancamentos = {
     let html = `
       ${App.voltar ? `<button class="bt peq voltar-bt" id="l-voltar">← Voltar para ${esc(App.voltar.nome)}</button>` : ''}
       <h2 class="tit">Lançamentos <span class="acoes">
+        <button class="bt" id="l-lote" title="Trocar o nome de vários lançamentos de uma vez">✏️ Renomear em lote</button>
         <button class="bt" id="l-importar">🏦 Importar extratos</button></span></h2>
       <div class="resumo-fixo${varios ? ' apagado' : ''}" style="${cor ? `--cor:${cor}` : ''}" title="${busca ? 'A busca procura em todos os meses; os números são do mês escolhido' : ''}">
         <div class="rf-tit"><span class="ponto"></span>${titulo}</div>
@@ -215,6 +218,8 @@ Telas.lancamentos = {
     $('l-pend').onchange = e => muda('pendentes', e.target.checked);
     if ($('l-limpar')) $('l-limpar').onclick = () => { App.filtro = {onde: ''}; U.pref('inicio-conta', ''); App.desenhar(); };
     $('l-importar').onclick = () => Bancos.abrir();
+    $('l-lote').onclick = () => Regras.lote(f.busca || '');
+    if ($('l-obs')) $('l-obs').onclick = () => { U.pref('tab-obs', U.pref('tab-obs') === '1' ? '0' : '1'); App.aplicarCompacto(); App.desenhar(); };
     if ($('l-periodo')) $('l-periodo').onclick = () => { const {de, ate, ...resto} = App.filtro; App.filtro = resto; App.desenhar(); };
     if ($('l-voltar')) $('l-voltar').onclick = () => App.voltarAtras();
     $('l-ordem').onclick = () => { U.pref('ordem', antigos ? 'desc' : 'asc'); App.desenhar(); };
@@ -248,7 +253,7 @@ L.abrir = function (l, padrao = {}) {
   const rec = x.rec ? Banco.pegar(x.rec) : null;
   // Veio do banco (importado): a descrição original fica guardada e dá para dar um nome mais legível
   const doBanco = !novo && !!(x.fitid || x.fitids?.length) && (x.natureza === 'despesa' || x.natureza === 'receita');
-  const regraAtual = !novo && x.desc ? Regras.achar(x.desc, x.natureza) : null;
+  const regraAtual = !novo && x.desc ? Regras.achar(x.desc, x.natureza, x) : null;
 
   const ondeOpts = sel => `<optgroup label="Contas">${Calc.contas(true).filter(c => !c.arquivada || c.id === sel).map(c => `<option value="${c.id}"${c.id === sel ? ' selected' : ''}>${esc(c.nome)}</option>`).join('')}</optgroup>`
     + (Calc.cartoes(true).length ? `<optgroup label="Cartões de crédito">${Calc.cartoes(true).filter(c => !c.arquivado || c.id === sel).map(c => `<option value="${c.id}"${c.id === sel ? ' selected' : ''}>💳 ${esc(c.nome)}</option>`).join('')}</optgroup>` : '');
@@ -441,8 +446,8 @@ L.abrir = function (l, padrao = {}) {
         if (Dlg.v('f-regra') && natureza !== 'transf') {
           const chave = Regras.norm(Dlg.v('f-chave'));
           if (chave.length < 3) throw new Error('Escreva pelo menos 3 letras do texto do banco');
-          const existe = Banco.de('regra').find(o => o.chave === chave && (o.natureza || 'despesa') === natureza);
-          const regra = {...(existe || {id: U.novoId('g'), tipo: 'regra'}), chave, natureza, nome: base.nome || existe?.nome || '', cat: base.cat};
+          const existe = Banco.de('regra').find(o => o.chave === chave && (o.natureza || 'despesa') === natureza && Regras.mesmaCond(o, regraAtual?.chave === chave ? regraAtual : {}));
+          const regra = {...(existe || {id: U.novoId('g'), tipo: 'regra'}), chave, natureza, nome: base.nome || existe?.nome || '', cat: base.cat};   // mantém dias/valores da regra que já existia
           await Banco.salvar(depois);
           await Banco.salvar(regra);
           const m = Regras.mudancas(regra).filter(c => c.antes.id !== l.id);

@@ -40,7 +40,7 @@ const App = window.App = {
   // Modo compacto (botão na aba Lançamentos): vale para todas as listas de lançamentos
   // Jeito de mostrar as listas: '0' normal, '1' compacto (uma linha), '2' tabela (data na frente, colunas alinhadas)
   modo() { const m = U.pref('compacto'); return m === '1' || m === '2' ? m : '0'; },
-  aplicarCompacto() { document.body.classList.toggle('compacto', App.modo() === '1'); document.body.classList.toggle('tabela', App.modo() === '2'); },
+  aplicarCompacto() { document.body.classList.toggle('compacto', App.modo() === '1'); document.body.classList.toggle('tabela', App.modo() === '2'); document.body.classList.toggle('com-obs', U.pref('tab-obs') === '1'); },
   // Os três botões Normal / Compacto / Tabela (Lançamentos e Cartões)
   botoesModo() {
     const m = App.modo(), b = (v, t, tit) => `<button type="button" data-modo="${v}" aria-pressed="${m === v}" title="${tit}">${t}</button>`;

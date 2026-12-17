@@ -300,22 +300,28 @@ function montar(arqs) {
   // mesmo cartão e mesma fatura (ou a vizinha). Valor igual e data perto = "certeza" (já vem marcado);
   // nome parecido com valor diferente = "talvez" (vem desmarcado). Cada linha do banco junta com uma só.
   const iguais = [];
-  const manuais = Calc.lancs().filter(l => l.cartao && !l.fitid && !(l.fitids || []).length && !l.prevista && (l.natureza === 'despesa' || l.natureza === 'receita'));
+  // Também nas contas: o que você lançou à mão (ou que se repete todo mês, "a receber"/"a pagar") junta com a linha do extrato.
+  // Assim o extrato só confere e grava a descrição oficial do banco; o nome, a categoria e a repetição ficam os seus.
+  const manuais = Calc.lancs().filter(l => !l.fitid && !(l.fitids || []).length && !l.prevista && (l.natureza === 'despesa' || l.natureza === 'receita'));
   if (manuais.length) {
     const palavra = s => U.simples(Bancos._limpar(s || '')).replace(/[^a-z0-9 ]+/g, ' ').split(' ').filter(w => w.length >= 3);
     const usados = new Set();
-    const doBanco = novos.filter(l => l.cartao && (l.natureza === 'despesa' || l.natureza === 'receita'));
+    const doBanco = novos.filter(l => (l.cartao || l.conta) && (l.natureza === 'despesa' || l.natureza === 'receita'));
+    const meses = f => +f.slice(0, 4) * 12 + +f.slice(5, 7);
+    const mesmoLugar = (m, n) => n.cartao ? m.cartao === n.cartao && m.fatura && n.fatura && Math.abs(meses(m.fatura) - meses(n.fatura)) <= 1
+      : !m.cartao && m.conta === n.conta;
+    const nomeParecido = (m, n) => { const pn = palavra(`${n.desc} ${Regras.achar(n.desc, n.natureza, n)?.nome || ''}`);
+      return palavra(`${m.nome || ''} ${m.desc}`).some(w => pn.some(x => x.startsWith(w) || w.startsWith(x))); };
     const tenta = (forte) => {
       for (const n of doBanco) {
         if (iguais.some(p => p.banco === n)) continue;
-        const pn = palavra(n.desc);
-        const meses = f => +f.slice(0, 4) * 12 + +f.slice(5, 7);
-        const cands = manuais.filter(m => !usados.has(m.id) && m.cartao === n.cartao && m.natureza === n.natureza
-            && m.fatura && n.fatura && Math.abs(meses(m.fatura) - meses(n.fatura)) <= 1)
-          .filter(m => Math.abs(U.diasEntre(m.data, n.data)) <= (forte ? 5 : 20))
-          .filter(m => forte ? Math.abs(m.valor - n.valor) < .01 : palavra(`${m.nome || ''} ${m.desc}`).some(w => pn.some(x => x.startsWith(w) || w.startsWith(x))))
-          .sort((a, b) => (a.fatura === n.fatura ? 0 : 1) - (b.fatura === n.fatura ? 0 : 1) || Math.abs(U.diasEntre(a.data, n.data)) - Math.abs(U.diasEntre(b.data, n.data)));
-        if (cands[0]) { usados.add(cands[0].id); iguais.push({banco: n, meu: cands[0], certeza: forte}); }
+        const cands = manuais.filter(m => !usados.has(m.id) && m.natureza === n.natureza && mesmoLugar(m, n))
+          .filter(m => Math.abs(U.diasEntre(m.data, n.data)) <= (forte ? 5 : n.cartao ? 20 : 10))
+          // Certeza: valor igual (na conta, também o nome parecido). Talvez: nome parecido (valor pode ter mudado)
+          .filter(m => forte ? Math.abs(m.valor - n.valor) < .01 && (n.cartao || nomeParecido(m, n)) : nomeParecido(m, n))
+          .sort((a, b) => (n.cartao ? (a.fatura === n.fatura ? 0 : 1) - (b.fatura === n.fatura ? 0 : 1) : 0)
+            || Math.abs(a.valor - n.valor) - Math.abs(b.valor - n.valor) || Math.abs(U.diasEntre(a.data, n.data)) - Math.abs(U.diasEntre(b.data, n.data)));
+        if (cands[0]) { usados.add(cands[0].id); iguais.push({banco: n, meu: cands[0], certeza: forte || (!n.cartao && Math.abs(U.diasEntre(cands[0].data, n.data)) <= 5)}); }
       }
     };
     tenta(true); tenta(false);
@@ -323,7 +329,7 @@ function montar(arqs) {
   // Lançado à mão numa fatura que veio inteira do banco (PDF), mas que não está nela
   const faturasDoPdf = new Set(usar.filter(x => x.formato === 'PDF da fatura' && x.fatura).map(x => `${x.banco}|${x.fatura}`));
   const bancoDoCartao = id => Object.keys(cartaoDe).find(b => cartaoDe[b].id === id);
-  const sobrando = manuais.filter(m => !iguais.some(p => p.meu === m) && faturasDoPdf.has(`${bancoDoCartao(m.cartao)}|${m.fatura}`));
+  const sobrando = manuais.filter(m => m.cartao && !iguais.some(p => p.meu === m) && faturasDoPdf.has(`${bancoDoCartao(m.cartao)}|${m.fatura}`));
   return {avisos, criar, alterar, novos, pares, resumo, iguais, sobrando, fichas, corrigir};
 }
 
@@ -476,8 +482,8 @@ function desenhar(a, lidos) {
     ${a.iguais.length ? `<div><b>🔁 Parecem iguais ao que você já lançou</b> <span class="mut" style="font-size:13px">(${a.iguais.length}: marcados = juntar num só, com o seu nome e categoria)</span>
       <div class="previa" style="margin-top:6px"><table class="tabela"><thead><tr><th></th><th>Você lançou</th><th>Veio do banco</th></tr></thead><tbody>
       ${a.iguais.map((p, i) => `<tr><td><input type="checkbox" data-igual="${i}"${p.certeza ? ' checked' : ''} aria-label="Juntar"></td>
-        <td style="text-align:left;white-space:normal">${esc(Regras.titulo(p.meu))}<br><span class="mut" style="font-size:12px">${U.dataBR(p.meu.data)} · <b class="n">${U.dinheiro(p.meu.valor)}</b> · fatura ${U.nomeMes(p.meu.fatura, 'ano')}${p.meu.rec ? ' · 🔁' : ''}</span></td>
-        <td style="text-align:left;white-space:normal">${esc(p.banco.desc)}<br><span class="mut" style="font-size:12px">${U.dataBR(p.banco.data)} · <b class="n"${Math.abs(p.banco.valor - p.meu.valor) >= .01 ? ' style="color:var(--passou)"' : ''}>${U.dinheiro(p.banco.valor)}</b> · fatura ${U.nomeMes(p.banco.fatura, 'ano')}</span></td></tr>`).join('')}
+        <td style="text-align:left;white-space:normal">${esc(Regras.titulo(p.meu))}<br><span class="mut" style="font-size:12px">${U.dataBR(p.meu.data)} · <b class="n">${U.dinheiro(p.meu.valor)}</b>${p.meu.fatura ? ' · fatura ' + U.nomeMes(p.meu.fatura, 'ano') : ''}${p.meu.rec ? ' · 🔁' : ''}</span></td>
+        <td style="text-align:left;white-space:normal">${esc(p.banco.desc)}<br><span class="mut" style="font-size:12px">${U.dataBR(p.banco.data)} · <b class="n"${Math.abs(p.banco.valor - p.meu.valor) >= .01 ? ' style="color:var(--passou)"' : ''}>${U.dinheiro(p.banco.valor)}</b>${p.banco.fatura ? ' · fatura ' + U.nomeMes(p.banco.fatura, 'ano') : ''}</span></td></tr>`).join('')}
       </tbody></table></div>
       <p class="mut" style="margin:4px 0 0;font-size:13px">Desmarcado = entram os dois. Ao juntar, fica o valor e a data do banco.</p></div>` : ''}
     ${a.sobrando.length ? `<div class="caixa-sub" style="border-color:var(--perto);font-size:14px;gap:2px"><div>❓ Você lançou, mas <b>não está na fatura do banco</b> (confira e apague se estiver repetido):</div>
@@ -508,6 +514,11 @@ async function gravar(a) {
     if (g.regra) regrasAntes.push(U.copia(g.regra));
     regras.push({...(g.regra || {id: U.novoId('g'), tipo: 'regra'}), chave, natureza: g.natureza, nome: g.nome, cat: g.cat});
   }
+  // Regras com dia/valor (ex.: Flash - ADTO e Flash - PGTO): valem lançamento por lançamento e ganham do nome do grupo
+  for (const g of a.grupos) for (const l of g.lancs) {
+    const rc = Regras.achar(l.desc, l.natureza, l);
+    if (rc && Regras.temCondicao(rc)) { if (rc.nome) l.nome = rc.nome; if (rc.cat && Banco.pegar(rc.cat)) l.cat = rc.cat; }
+  }
   // Regra nova também vale para os outros grupos desta importação que não ganharam nome
   if (regras.length) for (const g of a.grupos) {
     if (g.nome) continue;
@@ -529,7 +540,8 @@ async function gravar(a) {
     novos = novos.filter(x => x !== p.banco);
     iguaisAntes.push(U.copia(p.meu));
     const nome = p.meu.nome || (p.meu.desc && U.simples(p.meu.desc) !== U.simples(p.banco.desc) ? p.meu.desc : '');
-    const d = {...p.meu, desc: p.banco.desc, data: p.banco.data, valor: p.banco.valor, fatura: p.banco.fatura, fitid: p.banco.fitid};
+    const d = {...p.meu, desc: p.banco.desc, data: p.banco.data, valor: p.banco.valor, fitid: p.banco.fitid};
+    if (p.banco.cartao) d.fatura = p.banco.fatura; else d.pago = true;   // na conta: o banco confirma que pagou/recebeu
     if (nome) d.nome = nome;
     if (!d.cat) d.cat = p.banco.cat || '';
     iguaisDepois.push(d);
