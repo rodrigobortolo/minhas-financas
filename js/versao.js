@@ -1,11 +1,12 @@
 // Versão do app. Ao publicar uma versão nova:
 //  1. aumente o número e a data aqui e escreva as novidades (a mais nova primeiro);
 //  2. troque o ?v=... no fim do index.html pelo mesmo número;
-//  3. troque o nome do cache em sw.js (financas-v1.9.15).
+//  3. troque o nome do cache em sw.js (financas-v1.9.16).
 window.VERSAO = {
-  numero: '1.9.15',
+  numero: '1.9.16',
   data: '17/12/2026',
   novidades: [
+    ['1.9.16', 'Nuvem: tira os caracteres invisíveis que alguns PDFs do Inter trazem (a nuvem recusava a importação com "unsupported Unicode escape sequence")'],
     ['1.9.15', 'Nuvem ligada no site; importar a cópia (JSON) num perfil ainda sem lançamentos troca as categorias e a conta iniciais pelas da cópia (sem duplicar)'],
     ['1.9.14', 'Lançamentos: o pagamento de cada fatura que falta pagar aparece no dia do vencimento, com o valor e o botão ✓ Paguei, e entra no saldo previsto; faturas futuras não aparecem mais como pagas por um crédito errado (o crédito agora vem do que o PDF do banco mostra; pagamento de mês sem PDF fica nesse mês); estorno que o Inter abate na fatura anterior não deixa ela vencida'],
     ['1.9.13', 'Cartões: botão ☰ Compacto / ▤ Normal também nesta tela (antes só dava para voltar ao normal em Lançamentos)'],

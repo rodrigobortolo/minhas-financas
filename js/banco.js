@@ -15,6 +15,15 @@ const ATUAL = 'financas-perfil-atual';       // id do perfil aberto
 const LOCAL = id => 'financas-local-' + id;  // itens de um perfil
 const ANTIGO = 'financas-local';             // onde tudo ficava antes dos perfis (v1.5)
 const CACHE = 'financas-nuvem-cache';
+// Caracteres invisíveis de controle (o PDF do Inter traz o \u0000): a nuvem recusa. Viram espaço.
+const CONTROLE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, TEM_CONTROLE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/;
+function limparTexto(v) {
+  if (typeof v === 'string') return TEM_CONTROLE.test(v) ? v.replace(CONTROLE, ' ').replace(/ {2,}/g, ' ').trim() : v;
+  if (Array.isArray(v)) return v.map(limparTexto);
+  if (v && typeof v === 'object') { const o = {}; for (const k in v) o[k] = limparTexto(v[k]); return o; }
+  return v;
+}
+window.limparTexto = limparTexto;
 const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';
 const TABELA = 'financas';
 const POR_VEZ = 500;
@@ -62,7 +71,7 @@ const Banco = window.Banco = {
   nomePerfil(id = this.perfil) { return this.perfis.find(p => p.id === id)?.nome || ''; },
 
   // Uma linha da tabela da nuvem
-  _linha(x, perfil = this.perfil) { const {id, tipo, ...d} = x; return {id, tipo, perfil, d, atualizado_em: new Date().toISOString()}; },
+  _linha(x, perfil = this.perfil) { const {id, tipo, ...d} = limparTexto(x); return {id, tipo, perfil, d, atualizado_em: new Date().toISOString()}; },
 
   async iniciar(callback) {
     aoMudar = callback;

@@ -216,7 +216,7 @@ async function linhasDoPdf(dados, senha) {
   for (let p = 1; p <= doc.numPages; p++) {
     const pg = await doc.getPage(p);
     const tc = await pg.getTextContent();
-    const its = tc.items.filter(i => i.str && i.str.trim()).map(i => ({s: i.str, x: i.transform[4], y: Math.round(i.transform[5]),
+    const its = tc.items.filter(i => i.str && i.str.trim()).map(i => ({s: i.str.replace(/[\u0000-\u001f]/g, ' '), x: i.transform[4], y: Math.round(i.transform[5]),
       w: i.width || 0, fs: Math.abs(i.transform[3]) || Math.abs(i.transform[0]) || 10}));
     its.sort((a, b) => b.y - a.y || a.x - b.x);
     const grupos = [];

@@ -305,7 +305,7 @@ I.exportarJSON = function () {
 async function importarJSON(arquivo) {
   let dados;
   try { dados = JSON.parse(await lerTexto(arquivo)); } catch { throw new Error('o arquivo não é um JSON válido'); }
-  const itens = Array.isArray(dados) ? dados : dados.itens;
+  const itens = limparTexto(Array.isArray(dados) ? dados : dados.itens);
   if (!Array.isArray(itens) || !itens.every(x => x && x.id && x.tipo)) throw new Error('este JSON não é uma cópia do Minhas Finanças');
   // Perfil ainda sem lançamentos (só as categorias e a conta Carteira que o app cria no começo):
   // a cópia substitui esses itens iniciais, para não ficar tudo duplicado
