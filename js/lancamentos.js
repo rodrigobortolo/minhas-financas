@@ -140,10 +140,11 @@ Telas.lancamentos = {
     let lista = Calc.lancs();
     const mesDo = l => l.natureza === 'transf' || l.natureza === 'fatura' ? U.mesDe(l.data) : Calc.mesRef(l);
     // Período vindo dos Relatórios (vários meses); com busca, procura em todos os meses; senão, só no mês escolhido
-    const periodo = f.de && f.ate && !busca;
+    // Período (vindo dos Relatórios) vale também junto com a busca
+    const periodo = !!(f.de && f.ate);
     if (periodo) lista = lista.filter(l => mesDo(l) >= f.de && mesDo(l) <= f.ate);
     else if (!busca) lista = lista.filter(l => mesDo(l) === App.mes);
-    else lista = lista.filter(l => U.simples(`${l.desc} ${l.nome || ''} ${Calc.cat(l.cat).nome} ${Calc.onde(l)} ${l.obs || ''} ${U.numero(l.valor)}`).includes(busca));
+    if (busca) lista = lista.filter(l => U.simples(`${l.desc} ${l.nome || ''} ${Calc.cat(l.cat).nome} ${Calc.onde(l)} ${l.obs || ''} ${U.numero(l.valor)}`).includes(busca));
     if (f.natureza) lista = lista.filter(l => l.natureza === f.natureza || (f.natureza === 'transf' && l.natureza === 'fatura'));
     if (f.cat === '*sem') lista = lista.filter(l => (l.natureza === 'despesa' || l.natureza === 'receita') && Banco.pegar(l.cat)?.tipo !== 'categoria');
     else if (f.cat) lista = lista.filter(l => l.cat === f.cat);

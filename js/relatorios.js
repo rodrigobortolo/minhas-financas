@@ -9,7 +9,8 @@
 {
 const Rel = window.Relatorios = {};
 
-const PERIODOS = {ano: 'Este ano', '12m': 'Últimos 12 meses', passado: 'Ano passado', tudo: 'Tudo'};
+const PERIODOS = {mes: 'Um mês', ano: 'Este ano', '12m': 'Últimos 12 meses', passado: 'Ano passado', tudo: 'Tudo', faixa: 'De… até…'};
+const DIAS_SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
 // Uma passada nos lançamentos: soma por mês, por categoria e por loja
 function juntar(contaId) {
@@ -17,6 +18,8 @@ function juntar(contaId) {
   const cats = new Map();      // mes → Map(cat → gasto)
   const lojas = [];            // {mes, nome, valor, data, chave}
   const prov = new Map();      // mes → proventos
+  const fixos = new Map();     // mes → gasto que se repete todo mês ou é parcela (já estava combinado)
+  const porDia = new Map();    // data → gasto (para o mês sozinho e o dia da semana)
   const idProv = new Set(Calc.categorias('receita').filter(c => /provento|dividend/.test(U.simples(c.nome))).map(c => c.id));
   for (const l of Calc.lancs()) {
     if (!Calc.pertence(l, contaId)) continue;
@@ -34,16 +37,21 @@ function juntar(contaId) {
       c.set(l.cat || '', (c.get(l.cat || '') || 0) + gasto);
       cats.set(mes, c);
       if (l.natureza === 'despesa') lojas.push({mes, l, valor: l.valor});
+      if (l.natureza === 'despesa' && (l.rec || l.parc || l.prevista || /parcela\s*\d+\s*(\/|de)\s*\d+|\s-\s\d{1,2}\/\d{1,2}\b/i.test(l.desc || ''))) fixos.set(mes, (fixos.get(mes) || 0) + l.valor);
+      porDia.set(l.data, (porDia.get(l.data) || 0) + gasto);
     }
   }
-  return {meses, cats, lojas, prov, temProv: idProv.size > 0};
+  return {meses, cats, lojas, prov, fixos, porDia, temProv: idProv.size > 0};
 }
 
 // Lista de meses do período escolhido
 function periodo(p, ano, primeiro) {
   const hoje = U.mesDe(U.hoje()), esteAno = +hoje.slice(0, 4);
   let ini, fim = hoje;
-  if (p === 'ano') ini = `${esteAno}-01`;
+  const ok = m => /^\d{4}-\d{2}$/.test(m || '');
+  if (p === 'mes') { ini = fim = ok(U.pref('rel-mes')) ? U.pref('rel-mes') : hoje; }
+  else if (p === 'faixa') { ini = ok(U.pref('rel-de')) ? U.pref('rel-de') : U.somarMes(hoje, -2); fim = ok(U.pref('rel-ate')) ? U.pref('rel-ate') : hoje; if (ini > fim) [ini, fim] = [fim, ini]; }
+  else if (p === 'ano') ini = `${esteAno}-01`;
   else if (p === '12m') ini = U.somarMes(hoje, -11);
   else if (p === 'passado') { ini = `${esteAno - 1}-01`; fim = `${esteAno - 1}-12`; }
   else if (/^\d{4}$/.test(p)) { ini = `${p}-01`; fim = `${p}-12`; }
@@ -135,7 +143,26 @@ Telas.relatorios = {
     const provAnos = new Map();
     for (const [m, v] of d.prov) { if (m > U.mesDe(U.hoje())) continue; const a = m.slice(0, 4); provAnos.set(a, (provAnos.get(a) || 0) + v); }
 
-    const nomePer = PERIODOS[p] || `Ano ${p}`;
+    const nomePer = p === 'mes' ? U.maiuscula(U.nomeMes(meses[0])) : p === 'faixa' ? `${U.nomeMes(meses[0], 'ano')} a ${U.nomeMes(meses[n - 1], 'ano')}` : PERIODOS[p] || `Ano ${p}`;
+
+    // --- Novos: fixos × variáveis, maiores gastos, dia da semana, saldo no fim de cada mês, o que já está combinado para os próximos meses
+    const fixo = U.cent(meses.reduce((t, m) => t + (d.fixos.get(m) || 0), 0)), variavel = U.cent(tot.sai - fixo);
+    const maiores = d.lojas.filter(x => noPer.has(x.mes)).sort((a, b) => b.valor - a.valor).slice(0, 10);
+    const semana = Array(7).fill(0), semanaN = Array(7).fill(0);
+    for (const [dt, v] of d.porDia) if (noPer.has(dt.slice(0, 7)) && v > 0) { const w = new Date(dt + 'T12:00').getDay(); semana[w] += v; semanaN[w]++; }
+    const maiorSem = Math.max(1, ...semana);
+    const contasSaldo = contaSel ? [contaSel] : todas;
+    const fimDe = m => U.diaDoMes(m, 31);
+    const saldoMeses = (longo ? [...new Set(meses.map(m => m.slice(0, 4)))].map(a => ({mes: `${a}-12` > U.mesDe(U.hoje()) ? U.mesDe(U.hoje()) : `${a}-12`, rotulo: a})) : meses.map(m => ({mes: m})))
+      .map(x => ({...x, saldo: U.cent(contasSaldo.reduce((t, c) => t + Calc.saldoConta(c, fimDe(x.mes) > U.hoje() ? U.hoje() : fimDe(x.mes)), 0))}));
+    const mesesSobra = meses.filter(m => d.meses.has(m) && m <= U.mesDe(U.hoje()));
+    const sobrouEm = mesesSobra.filter(m => d.meses.get(m).entra - d.meses.get(m).sai > 0).length;
+    // Próximos 6 meses: contas que se repetem, parcelas e o que falta pagar/receber (já está combinado)
+    const prox = [];
+    for (let i = 1; i <= 6; i++) { const m = U.somarMes(U.mesDe(U.hoje()), i), x = d.meses.get(m); prox.push({mes: m, entra: U.cent(x?.entra || 0), sai: U.cent(x?.sai || 0), fixo: U.cent(d.fixos.get(m) || 0)}); }
+    // Um mês só: gasto de cada dia
+    const diasMes = n === 1 ? Array.from({length: +U.diaDoMes(meses[0], 31).slice(8)}, (_, i) => { const dt = `${meses[0]}-${String(i + 1).padStart(2, '0')}`;
+      return {mes: meses[0], rotulo: String(i + 1), titulo: U.dataBR(dt), entra: 0, sai: U.cent(Math.max(0, d.porDia.get(dt) || 0))}; }) : null;
     main.innerHTML = `
       <h2 class="tit" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">Relatórios
         ${todas.length > 1 ? `<div class="seg seg-contas" role="group" aria-label="Qual conta ver">
@@ -146,7 +173,12 @@ Telas.relatorios = {
         <div class="seg seg-rolar" role="group" aria-label="Período">${Object.entries(PERIODOS).map(([k, t]) => `<button data-per="${k}" aria-pressed="${p === k}">${t}</button>`).join('')}</div>
         ${anos.length ? `<select id="r-ano" aria-label="Escolher um ano" style="height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:0 8px;font-weight:600">
           <option value="">Escolher ano…</option>${anos.map(a => `<option${a === p ? ' selected' : ''}>${a}</option>`).join('')}</select>` : ''}
-        <span class="mut" style="font-size:13px">${U.nomeMes(meses[0], 'ano')} a ${U.nomeMes(meses[n - 1], 'ano')} · ${n} ${n === 1 ? 'mês' : 'meses'}</span>
+        ${p === 'mes' ? `<span class="acoes" style="gap:4px"><button class="bt peq" data-relmes="-1" aria-label="Mês anterior">‹</button>
+          <input type="month" id="r-mes" value="${meses[0]}" aria-label="Mês" style="height:36px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:0 8px">
+          <button class="bt peq" data-relmes="1" aria-label="Próximo mês">›</button></span>` : ''}
+        ${p === 'faixa' ? `<span class="acoes" style="gap:4px">de <input type="month" id="r-de" value="${meses[0]}" style="height:36px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:0 8px">
+          até <input type="month" id="r-ate" value="${meses[n - 1]}" style="height:36px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:0 8px"></span>` : ''}
+        <span class="mut" style="font-size:13px">${n === 1 ? U.maiuscula(U.nomeMes(meses[0])) : `${U.nomeMes(meses[0], 'ano')} a ${U.nomeMes(meses[n - 1], 'ano')} · ${n} meses`}</span>
       </div>
       ${!comDados.length ? '<p class="vazio">Ainda não há lançamentos para mostrar relatórios.</p>' : `
       <div class="kpis"${cor ? ` style="--cor:${cor}"` : ''}>
@@ -157,15 +189,18 @@ Telas.relatorios = {
       <div class="grade" style="margin-top:12px">
         <section class="caixa largo">
           <h3>Resumo: ${esc(nomePer)}</h3>
-          <div class="item"><div><div class="t">Gasto médio por mês</div><div class="s">${comMov} ${comMov === 1 ? 'mês' : 'meses'} com movimento</div></div><div class="v n">${U.dinheiro(tot.sai / comMov)}</div></div>
+          ${n === 1 ? '' : `<div class="item"><div><div class="t">Gasto médio por mês</div><div class="s">${comMov} ${comMov === 1 ? 'mês' : 'meses'} com movimento</div></div><div class="v n">${U.dinheiro(tot.sai / comMov)}</div></div>
           <div class="item"><div><div class="t">Entrada média por mês</div></div><div class="v n entra">${U.dinheiro(tot.entra / comMov)}</div></div>
-          ${pior && pior[1] > 0 ? `<div class="item"><div><div class="t">Mês que mais gastou</div><div class="s">${U.maiuscula(U.nomeMes(pior[0]))}</div></div><div class="v n">${U.dinheiro(pior[1])}</div></div>` : ''}
+          ${pior && pior[1] > 0 ? `<div class="item"><div><div class="t">Mês que mais gastou</div><div class="s">${U.maiuscula(U.nomeMes(pior[0]))}</div></div><div class="v n">${U.dinheiro(pior[1])}</div></div>` : ''}`}
+          ${n === 1 ? `<div class="item"><div><div class="t">Gasto médio por dia</div><div class="s">${diasMes.length} dias</div></div><div class="v n">${U.dinheiro(tot.sai / diasMes.length)}</div></div>
+            <div class="item"><div><div class="t">Dia que mais gastou</div><div class="s">${(() => { const x = diasMes.reduce((a, b) => b.sai > a.sai ? b : a, diasMes[0]); return x.titulo; })()}</div></div><div class="v n">${U.dinheiro(Math.max(...diasMes.map(x => x.sai)))}</div></div>` : ''}
           ${semAnterior ? '' : `<div class="item"><div><div class="t">Período anterior</div><div class="s">${U.nomeMes(anteriores[0], 'ano')} a ${U.nomeMes(anteriores[n - 1], 'ano')}</div></div>
             <div class="v n" style="font-size:14px">entrou ${U.dinheiro(ant.entra)}<br>saiu ${U.dinheiro(ant.sai)}</div></div>`}
         </section>
         <section class="caixa largo">
-          <h3>Entradas × saídas <small>${longo ? 'por ano' : 'por mês'}</small></h3>
-          ${Graficos.meses(colunas, {largo: innerWidth > 700})}
+          <h3>${diasMes ? 'Gastos de cada dia' : 'Entradas × saídas'} <small>${diasMes ? U.nomeMes(meses[0], 'ano') : longo ? 'por ano' : 'por mês'}</small></h3>
+          ${diasMes ? Graficos.meses(diasMes.map(x => ({...x, entra: x.sai, sai: 0})), {so: 'Gastos', largo: innerWidth > 700}) : Graficos.meses(colunas, {largo: innerWidth > 700})}
+          ${!diasMes && mesesSobra.length > 1 ? `<p class="mut" style="font-size:13px;margin:6px 0 0">Sobrou dinheiro em <b style="color:var(--ink)">${sobrouEm} de ${mesesSobra.length}</b> meses.</p>` : ''}
         </section>
         <section class="caixa largo">
           <h3>Gastos por categoria <small>${esc(nomePer)}${semAnterior ? '' : ' × período anterior'}</small></h3>
@@ -175,6 +210,30 @@ Telas.relatorios = {
               <td style="width:30%"><span class="trilho" style="display:block"><i style="width:${(x.agora / maiorCat * 100).toFixed(1)}%"></i></span></td>
               <td class="n">${U.dinheiro(x.agora)}</td>${semAnterior ? `<td class="n mut">${tot.sai ? Math.round(x.agora / tot.sai * 100) : 0}%</td>` : `<td class="n mut">${U.dinheiro(x.antes)}</td><td>${x.agora && !x.antes ? '<span class="mut">novo</span>' : seta(pct(x.agora, x.antes))}</td>`}</tr>`; }).join('')}
           </tbody></table></div>` : '<p class="vazio">Nenhum gasto no período.</p>'}
+        </section>
+        <section class="caixa">
+          <h3>📌 Fixos × variáveis <small>${esc(nomePer)}</small></h3>
+          ${tot.sai > 0 ? `<div class="gbar" style="cursor:default"><span class="nome">🔁 Fixos e parcelas</span><span class="trilho"><i style="width:${(fixo / tot.sai * 100).toFixed(1)}%"></i></span><span class="val">${U.dinheiro(fixo)}<small>${Math.round(fixo / tot.sai * 100)}%</small></span></div>
+            <div class="gbar" style="cursor:default"><span class="nome">🛒 Variáveis</span><span class="trilho"><i style="width:${(Math.max(0, variavel) / tot.sai * 100).toFixed(1)}%;background:var(--s2)"></i></span><span class="val">${U.dinheiro(variavel)}<small>${Math.round(variavel / tot.sai * 100)}%</small></span></div>
+            <p class="mut" style="font-size:12px;margin:6px 0 0">Fixos = contas que se repetem todo mês e parcelas (já estavam combinados). Variáveis = o resto, onde dá para economizar.</p>` : '<p class="vazio">Nenhum gasto no período.</p>'}
+        </section>
+        <section class="caixa">
+          <h3>📅 Em que dia da semana gasta mais</h3>
+          ${semana.some(v => v) ? [1, 2, 3, 4, 5, 6, 0].map(w => `<div class="gbar" style="cursor:default"><span class="nome">${DIAS_SEMANA[w]}</span><span class="trilho"><i style="width:${(semana[w] / maiorSem * 100).toFixed(1)}%"></i></span><span class="val">${U.dinheiro(semana[w])}<small>${semanaN[w]} dias</small></span></div>`).join('') : '<p class="vazio">Nenhum gasto no período.</p>'}
+        </section>
+        <section class="caixa">
+          <h3>💸 Maiores gastos <small>um por um</small></h3>
+          ${maiores.length ? maiores.map(x => `<div class="item" role="button" tabindex="0" data-lanc="${esc(x.l.id)}" style="cursor:pointer"><div><div class="t">${Calc.cat(x.l.cat).icone || ''} ${esc(Regras.titulo(x.l))}</div><div class="s">${U.dataBR(x.l.data)} · ${esc(Calc.cat(x.l.cat).nome)} · ${esc(Calc.onde(x.l))}</div></div><div class="v n">${U.dinheiro(x.valor)}</div></div>`).join('') : '<p class="vazio">Nenhum gasto no período.</p>'}
+        </section>
+        <section class="caixa">
+          <h3>🏦 Saldo no fim do ${longo ? 'ano' : 'mês'} <small>${contaSel ? esc(contaSel.nome) : 'todas as contas'}</small></h3>
+          ${saldoMeses.length > 1 ? Graficos.meses(saldoMeses.map(x => ({mes: x.mes, rotulo: x.rotulo || U.MESES[+x.mes.slice(5) - 1].slice(0, 3), titulo: x.rotulo || U.nomeMes(x.mes, 'ano'), entra: Math.max(0, x.saldo), sai: 0})), {so: 'Saldo'}) : `<p style="margin:4px 0;font-size:20px;font-weight:800" class="n">${U.dinheiro(saldoMeses[0]?.saldo || 0)}</p>`}
+          ${saldoMeses.length > 1 ? `<p class="mut" style="font-size:13px;margin:6px 0 0">De ${U.dinheiro(saldoMeses[0].saldo)} para ${U.dinheiro(saldoMeses[saldoMeses.length - 1].saldo)} (${saldoMeses[saldoMeses.length - 1].saldo >= saldoMeses[0].saldo ? '+' : ''}${U.dinheiro(saldoMeses[saldoMeses.length - 1].saldo - saldoMeses[0].saldo)}).</p>` : ''}
+        </section>
+        <section class="caixa largo">
+          <h3>🔮 Próximos 6 meses <small>o que já está combinado (contas que se repetem, parcelas, a receber)</small></h3>
+          ${prox.some(x => x.entra || x.sai) ? `${Graficos.meses(prox, {largo: innerWidth > 700})}
+            <p class="mut" style="font-size:13px;margin:6px 0 0">Já combinado: ${U.dinheiro(prox.reduce((t, x) => t + x.sai, 0))} de saídas e ${U.dinheiro(prox.reduce((t, x) => t + x.entra, 0))} de entradas. Gastos do dia a dia ainda não entram aqui.</p>` : '<p class="vazio">Nada combinado para os próximos meses.</p>'}
         </section>
         <section class="caixa">
           <h3>Onde mais gastou <small>top ${top.length}</small></h3>
@@ -203,6 +262,11 @@ Telas.relatorios = {
 
     main.querySelectorAll('.seg-contas button').forEach(b => b.onclick = () => { U.pref('rel-conta', b.dataset.conta); App.desenhar(); });
     main.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { U.pref('rel-periodo', b.dataset.per); App.desenhar(); });
+    if ($('r-mes')) $('r-mes').onchange = e => { if (e.target.value) { U.pref('rel-mes', e.target.value); App.desenhar(); } };
+    main.querySelectorAll('[data-relmes]').forEach(b => b.onclick = () => { U.pref('rel-mes', U.somarMes(meses[0], +b.dataset.relmes)); App.desenhar(); });
+    if ($('r-de')) $('r-de').onchange = e => { if (e.target.value) { U.pref('rel-de', e.target.value); App.desenhar(); } };
+    if ($('r-ate')) $('r-ate').onchange = e => { if (e.target.value) { U.pref('rel-ate', e.target.value); App.desenhar(); } };
+    main.querySelectorAll('[data-lanc]').forEach(e => { const ir = () => Lancamentos.abrir(Banco.pegar(e.dataset.lanc)); e.onclick = ir; e.onkeydown = ev => { if (ev.key === 'Enter') ir(); }; });
     if ($('r-ano')) $('r-ano').onchange = e => { if (e.target.value) { U.pref('rel-periodo', e.target.value); App.desenhar(); } };
     main.querySelectorAll('[data-ano]').forEach(e => e.onclick = () => { U.pref('rel-periodo', e.dataset.ano); App.desenhar(); scrollTo(0, 0); });
     // Categoria: abre os lançamentos dela no período inteiro do relatório (e não só no último mês)
@@ -210,10 +274,10 @@ Telas.relatorios = {
       const cat = e.dataset.cat && Banco.pegar(e.dataset.cat)?.tipo === 'categoria' ? e.dataset.cat : '*sem';
       App.irPara('lancamentos', {cat, natureza: 'despesa', de: meses[0], ate: meses[n - 1], ...(sel ? {onde: sel} : {onde: ''})}); });
     main.querySelectorAll('[data-busca]').forEach(e => {
-      const ir = () => App.irPara('lancamentos', {busca: e.dataset.busca});
+      const ir = () => { App.mes = meses[n - 1]; App.irPara('lancamentos', {busca: e.dataset.busca, de: meses[0], ate: meses[n - 1], ...(sel ? {onde: sel} : {onde: ''})}); };
       e.onclick = ir; e.onkeydown = ev => { if (ev.key === 'Enter') ir(); };
     });
-    main.querySelectorAll('.alvo[data-mes]').forEach(e => e.onclick = () => { if (!longo) { App.mes = e.dataset.mes; App.irPara('inicio'); } else { U.pref('rel-periodo', e.dataset.mes.slice(0, 4)); App.desenhar(); scrollTo(0, 0); } });
+    main.querySelectorAll('.alvo[data-mes]').forEach(e => e.onclick = () => { if (diasMes) { App.mes = meses[0]; App.irPara('lancamentos', {onde: sel || ''}); } else if (!longo) { App.mes = e.dataset.mes; App.irPara('inicio'); } else { U.pref('rel-periodo', e.dataset.mes.slice(0, 4)); App.desenhar(); scrollTo(0, 0); } });
   }
 };
 Rel._juntar = juntar;
