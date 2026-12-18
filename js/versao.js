@@ -1,11 +1,12 @@
 // Versão do app. Ao publicar uma versão nova:
 //  1. aumente o número e a data aqui e escreva as novidades (a mais nova primeiro);
 //  2. troque o ?v=... no fim do index.html pelo mesmo número;
-//  3. troque o nome do cache em sw.js (financas-v1.17).
+//  3. troque o nome do cache em sw.js (financas-v1.18).
 window.VERSAO = {
-  numero: '1.17',
+  numero: '1.18',
   data: '17/12/2026',
   novidades: [
+    ['1.18', 'Carteira na B3: preço médio do jeito da Receita, quanto pagou, ganho ou perda no preço, retorno total (preço + proventos + vendas), yield on cost e resultado dos que vendeu (fundo incorporado leva o custo para o novo, ex. RBRF11 → RBRX11); tocar no título ordena; 📊 Estatísticas com totais, proventos dos últimos 24 meses, peso de cada classe e rankings'],
     ['1.17', 'Cartões: botão 📄 Ver PDF abre a fatura guardada no seu computador (pasta escolhida uma vez em Ajustes → Dados; nada vai para a internet; Chrome ou Edge no computador)'],
     ['1.16', 'Lançamentos: as linhas de hoje (ou do dia mais perto de hoje) ficam em destaque e a linha embaixo do mouse ganha foco; no modo Tabela, tocar no título da coluna ordena (data, descrição, categoria, conta, valor; de novo inverte); a coluna 📝 escondida não ocupa mais espaço; botão 📅 no cabeçalho para ir direto a qualquer mês e ano, com quantos lançamentos cada um tem'],
     ['1.15', 'Transferências e investimentos também ganham nome legível: campo Nome ao editar (ex.: Vencimento CDB Porquinho), Renomear em lote e regra do tipo Transferência / investimento, que vale nas próximas importações'],
