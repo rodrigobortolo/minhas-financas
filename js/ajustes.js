@@ -7,8 +7,9 @@ const TIPOS_CONTA = {corrente: '🏛️ Conta corrente', poupanca: '🏦 Poupan�
 Telas.entrar = {
   desenhar(main) {
     main.innerHTML = `<div class="caixa" style="max-width:440px;margin:30px auto;text-align:center">
-      <div style="font-size:44px">🔒</div>
-      <h2 style="margin:6px 0">Suas finanças são só suas</h2>
+      <div class="abrindo" style="padding:4px 0 0"><i>R$</i></div>
+      <h2 style="margin:10px 0 4px">Minhas Finanças</h2>
+      <p style="margin:0 0 6px;font-weight:600">🔒 Suas finanças são só suas</p>
       <p class="mut">${Banco.pronto ? 'Entre com o seu e-mail. Você recebe um link: abra o link <b>neste mesmo aparelho</b>.' : 'Conectando com a nuvem…'}</p>
       <form id="e-form" class="acoes" style="justify-content:center"${Banco.pronto ? '' : ' hidden'}>
         <input id="e-email" type="email" autocomplete="email" required placeholder="seu@email.com" aria-label="E-mail"

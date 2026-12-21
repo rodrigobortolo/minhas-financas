@@ -22,16 +22,26 @@ Telas.inicio = {
 
     // --- Contas a pagar (próximos 30 dias e atrasadas) ---
     const vence = Calc.aPagar(30, sel);
+    // Linha compacta: ícone e nome · quando · valor · botão pequeno
     const linhaPagar = x => {
-      const quando = x.data < hoje ? `<span class="pill atraso">⚠ venceu ${U.dataCurta(x.data)}</span>`
-        : x.data === hoje ? '<span class="pill perto">vence hoje</span>' : `<span>${diasAte(x.data)}</span>`;
+      const atras = x.data < hoje;
+      const quando = atras ? `<span class="pill atraso"><span class="so-pc">venceu </span>${U.dataCurta(x.data)}</span>`
+        : x.data === hoje ? '<span class="pill perto">hoje</span>' : `<span class="mut">${diasCurto(x.data)}</span>`;
       const botao = x.tipo === 'fatura'
-        ? `<button class="bt peq" data-fatura="${x.cartao.id}|${x.fatura}">💳 Pagar</button>`
-        : `<button class="bt peq" data-pagar="${esc(x.lanc.id)}">${x.tipo === 'receita' ? '✓ Recebi' : '✓ Paguei'}</button>`;
-      const icone = x.tipo === 'fatura' ? '💳' : Calc.cat(x.lanc.cat).icone || '';
-      return `<div class="item"><div><div class="t">${icone} ${esc(x.desc)}</div><div class="s">${quando}${x.aberta ? '<span class="pill aberta">fatura aberta</span>' : ''}</div></div>
-        <div class="v n ${x.tipo === 'receita' ? 'entra' : ''}">${x.tipo === 'receita' ? '+' : ''}${U.dinheiro(x.valor)}<div style="margin-top:4px">${botao}</div></div></div>`;
+        ? `<button class="bt peq ok-bt" data-fatura="${x.cartao.id}|${x.fatura}" title="Pagar a fatura">💳</button>`
+        : `<button class="bt peq ok-bt" data-pagar="${esc(x.lanc.id)}" title="${x.tipo === 'receita' ? 'Marcar como recebido' : 'Marcar como pago'}">✓</button>`;
+      const icone = x.tipo === 'fatura' ? '💳' : Calc.cat(x.lanc.cat).icone || '•';
+      return `<div class="pg-lin${atras ? ' atras' : ''}"><span class="pg-ic" aria-hidden="true">${icone}</span><span class="pg-d">${esc(x.desc)}${x.aberta ? ' <span class="pill aberta">aberta</span>' : ''}</span>
+        <span class="pg-q">${quando}</span><b class="pg-v n ${x.tipo === 'receita' ? 'entra' : ''}">${x.tipo === 'receita' ? '+' : ''}${U.dinheiro(x.valor)}</b>${botao}</div>`;
     };
+    // Grupos: atrasadas, próximos 7 dias, depois
+    const em7 = U.somarDias ? U.somarDias(hoje, 7) : new Date(Date.parse(hoje + 'T12:00') + 7 * 864e5).toISOString().slice(0, 10);
+    const grupos = [['⚠ Atrasadas', vence.filter(x => x.data < hoje)], ['Próximos 7 dias', vence.filter(x => x.data >= hoje && x.data <= em7)], ['Depois', vence.filter(x => x.data > em7)]].filter(g => g[1].length);
+    let mostradas = 0;
+    const listaPagar = grupos.map(([tit, l]) => { const parte = l.slice(0, Math.max(0, 12 - mostradas)); mostradas += parte.length;
+      return parte.length ? `<div class="pg-grupo">${tit} <span>${l.length}</span></div>${parte.map(linhaPagar).join('')}` : ''; }).join('');
+    const totPagar = U.cent(vence.filter(x => x.tipo !== 'receita').reduce((t, x) => t + x.valor, 0));
+    const totReceber = U.cent(vence.filter(x => x.tipo === 'receita').reduce((t, x) => t + x.valor, 0));
 
     // --- Orçamento ---
     const orc = Calc.orcamento(mes);
@@ -61,24 +71,36 @@ Telas.inicio = {
           <button data-conta="" aria-pressed="${!sel}">Todas</button>
           ${todas.map(c => `<button data-conta="${c.id}" aria-pressed="${c.id === sel}" style="--cor:${Calc.corDe(c) || 'var(--mut)'}"><span class="ponto"></span> ${esc(c.nome)}</button>`).join('')}
         </div>` : ''}</h2>
-      <div class="kpis"${cor ? ` style="--cor:${cor}"` : ''}>
-        <div class="kpi"><small>Entradas</small><b class="n entra">${U.dinheiro(r.entra)}</b><span>${r.aReceber ? 'falta receber ' + U.dinheiro(r.aReceber) : 'tudo recebido'}</span></div>
+      <section class="heroi"${cor ? ` style="--cor:${cor}"` : ''}>
+        <div class="heroi-saldo">
+          <small>${mesAtual ? `${saudacao()} · Saldo ${contaSel ? 'no ' + esc(contaSel.nome) : 'nas contas'} hoje` : fimMes < hoje ? `Saldo em ${U.dataBR(fimMes)}` : `Saldo previsto para ${U.dataBR(fimMes)}`}</small>
+          <b class="n">${U.dinheiro(mesAtual ? saldoHoje : saldoPrev)}</b>
+          <span>${mesAtual && fimMes >= hoje ? `Previsto para ${U.dataCurta(fimMes)}: <b>${U.dinheiro(saldoPrev)}</b> (${saldoPrev - saldoHoje >= 0 ? '+' : '−'}${U.dinheiro(Math.abs(saldoPrev - saldoHoje))})` : '&nbsp;'}</span>
+          ${!contaSel && contas.length > 1 ? `<div class="heroi-contas">${contas.map(c => `<span style="--cor:${Calc.corDe(c) || '#fff'}"><span class="ponto"></span>${esc(c.nome)} <b class="n">${U.dinheiro(Calc.saldoConta(c, mesAtual ? hoje : fimMes))}</b></span>`).join('')}
+            ${Calc.totalInvestido() ? `<span>🐷 Investido <b class="n">${U.dinheiro(Calc.totalInvestido())}</b></span>` : ''}</div>` : ''}
+        </div>
+        <div class="heroi-acoes">
+          <button class="bt" data-novo="despesa">− Despesa</button>
+          <button class="bt" data-novo="receita">＋ Receita</button>
+          <button class="bt" id="i-importar">🏦 Importar<span class="so-pc"> extrato</span></button>
+        </div>
+      </section>
+      <div class="kpis kpis-mini">
+        <div class="kpi"><small>Entradas de ${U.nomeMes(mes, 'curto')}</small><b class="n entra">${U.dinheiro(r.entra)}</b><span>${r.aReceber ? 'falta receber ' + U.dinheiro(r.aReceber) : 'tudo recebido'}</span></div>
         <div class="kpi"><small>Saídas</small><b class="n sai">${U.dinheiro(r.sai)}</b><span>${r.aPagar ? 'falta pagar ' + U.dinheiro(r.aPagar) : 'contas em dia'}</span></div>
-        <div class="kpi sobra"><small>${r.sobra >= 0 ? 'Sobra do mês' : 'Faltou no mês'}</small><b class="n">${U.dinheiro(r.sobra)}</b><span>${r.entra > 0 ? `gastou ${Math.round(r.sai / r.entra * 100)}% do que entrou` : 'entradas − saídas'}</span></div>
+        <div class="kpi"><small>${r.sobra >= 0 ? 'Sobra do mês' : 'Faltou no mês'}</small><b class="n ${r.sobra >= 0 ? 'entra' : 'sai'}">${U.dinheiro(r.sobra)}</b><span>${r.entra > 0 ? `gastou ${Math.round(r.sai / r.entra * 100)}% do que entrou` : 'entradas − saídas'}</span></div>
       </div>
 
       <div class="grade" style="margin-top:12px">
         <section class="caixa">
-          <h3>Contas a pagar <small>próximos 30 dias</small></h3>
-          ${vence.length ? vence.slice(0, 8).map(linhaPagar).join('') + (vence.length > 8 ? `<p class="mut" style="margin:6px 0 0;font-size:13px">e mais ${vence.length - 8}…</p>` : '') : '<p class="vazio">Nada para pagar nos próximos 30 dias 🎉</p>'}
+          <h3>Contas a pagar <a href="#lancamentos" id="i-ver-pagar">Ver todas ›</a></h3>
+          ${vence.length ? `<p class="mut" style="margin:-4px 0 4px;font-size:12px">Próximos 30 dias: <b class="sai">${U.dinheiro(totPagar)}</b> a pagar${totReceber ? ` · <b class="entra">${U.dinheiro(totReceber)}</b> a receber` : ''}</p>
+            ${listaPagar}${vence.length > mostradas ? `<p class="mut" style="margin:6px 0 0;font-size:13px">e mais ${vence.length - mostradas}…</p>` : ''}` : '<p class="vazio">Nada para pagar nos próximos 30 dias 🎉</p>'}
         </section>
 
         <section class="caixa">
-          <h3>${contaSel ? 'Saldo da conta' : 'Saldo nas contas'} <a href="#ajustes">Contas ›</a></h3>
-          ${contas.map(c => `<div class="item"><div class="t" style="--cor:${Calc.corDe(c) || 'transparent'}"><span class="ponto"></span> ${esc(c.nome)}</div><div class="v n ${Calc.saldoConta(c, hoje) < 0 ? 'sai' : ''}">${U.dinheiro(Calc.saldoConta(c, hoje))}</div></div>`).join('') || '<p class="vazio">Nenhuma conta cadastrada.</p>'}
-          ${contaSel ? '' : `<div class="item"><div class="t">Total hoje</div><div class="v n">${U.dinheiro(saldoHoje)}</div></div>`}
-          ${fimMes >= hoje ? `<div class="item"><div class="s">Previsto para ${U.dataBR(fimMes)} (com o que falta pagar e receber em conta)</div><div class="v n">${U.dinheiro(saldoPrev)}</div></div>` : ''}
-          ${!contaSel && Calc.totalInvestido() ? `<div class="item"><div class="s">Investido (aba Metas)</div><div class="v n">${U.dinheiro(Calc.totalInvestido())}</div></div>` : ''}
+          <h3>Últimos 6 meses</h3>
+          ${seis.some(x => x.entra || x.sai) ? Graficos.meses(seis) : '<p class="vazio">O gráfico aparece quando houver lançamentos.</p>'}
         </section>
 
         <section class="caixa largo">
@@ -91,10 +113,6 @@ Telas.inicio = {
           ${orc.length ? orc.slice(0, 6).map(linhaOrc).join('') : '<p class="vazio">Ainda sem orçamento. Em <a href="#orcamento">Orçamento</a> você diz quanto pode gastar por categoria.</p>'}
         </section>
 
-        <section class="caixa">
-          <h3>Últimos 6 meses</h3>
-          ${seis.some(x => x.entra || x.sai) ? Graficos.meses(seis) : '<p class="vazio">O gráfico aparece quando houver lançamentos.</p>'}
-        </section>
 
         ${metas.length ? `<section class="caixa largo"><h3>Metas <a href="#metas">Ver todas ›</a></h3>
           ${metas.slice(0, 4).map(m => { const x = Calc.meta(m); return `<div class="item"><div class="t">${m.icone || '🎯'} ${esc(m.nome)}</div><div class="v n">${U.dinheiro(x.tem)} <span class="mut" style="font-weight:500">de ${U.dinheiro(m.alvo)}</span></div><div class="prog"><i style="width:${(x.pct * 100).toFixed(1)}%"></i></div></div>`; }).join('')}
@@ -103,6 +121,9 @@ Telas.inicio = {
       ${!mesAtual ? '' : `<p class="mut" style="font-size:13px;margin-top:16px">Dica: as setas ‹ › lá em cima trocam o mês. No computador, a tecla <b>N</b> abre um lançamento novo.</p>`}`;
 
     // Cliques
+    main.querySelectorAll('[data-novo]').forEach(b => b.onclick = () => Lancamentos.abrir(null, {natureza: b.dataset.novo, ...(contaSel ? {conta: contaSel.id} : {})}));
+    $('i-importar').onclick = () => Bancos.abrir();
+    if ($('i-ver-pagar')) $('i-ver-pagar').onclick = e => { e.preventDefault(); App.mes = U.mesDe(hoje); App.irPara('lancamentos', {pendentes: true, onde: sel || ''}); };
     if ($('i-rec-mais')) $('i-rec-mais').onclick = () => Ajustes.continuarRepetindo();
     // A conta escolhida aqui vira o filtro da aba Lançamentos
     main.querySelectorAll('.seg-contas button').forEach(b => b.onclick = () => { U.pref('inicio-conta', b.dataset.conta); App.filtro = {...App.filtro, onde: b.dataset.conta}; App.desenhar(); });
@@ -115,6 +136,11 @@ Telas.inicio = {
   }
 };
 
+function diasCurto(data) {
+  const n = U.diasEntre(U.hoje(), data);
+  return n === 1 ? 'amanhã' : n < 7 ? `${new Date(data + 'T12:00').toLocaleDateString('pt-BR', {weekday: 'short'}).replace('.', '')} ${U.dataCurta(data)}` : U.dataCurta(data);
+}
+function saudacao() { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; }
 function diasAte(data) {
   const n = U.diasEntre(U.hoje(), data);
   return n === 1 ? 'amanhã' : `em ${n} dias (${U.dataCurta(data)})`;

@@ -325,6 +325,37 @@ body.com-obs .lanc-cab .t-obs{text-align:left}
 .proximas button[aria-pressed=true]{border-color:var(--acento);box-shadow:inset 0 0 0 1px var(--acento)}
 .proximas button b{display:block;font-size:14px}
 
+/* Início: saldo em destaque */
+.heroi{background:var(--cor,var(--fundo-marca));color:#fff;border-radius:18px;padding:16px 18px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;box-shadow:0 8px 24px #0002}
+.heroi-saldo small{display:block;font-size:13px;opacity:.9;font-weight:600}
+.heroi-saldo>b{display:block;font-size:clamp(30px,5.5vw,44px);font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:2px 0}
+.heroi-saldo>span{font-size:13px;opacity:.95}
+.heroi-contas{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.heroi-contas>span{display:inline-flex;align-items:center;gap:6px;background:#ffffff22;border-radius:999px;padding:3px 10px;font-size:13px}
+.heroi-contas .ponto{background:var(--cor)}
+.heroi-acoes{display:flex;flex-direction:column;gap:6px}
+.heroi-acoes .bt{background:#ffffff1f;border-color:#ffffff55;color:#fff;height:34px}
+.heroi-acoes .bt:hover{background:#ffffff38;border-color:#fff}
+@media(max-width:640px){.heroi-acoes{flex-direction:row;width:100%}.heroi-acoes .bt{flex:1;padding:0 6px;font-size:13px}.so-pc{display:none}.pg-lin{gap:6px;font-size:13px}}
+.kpis-mini{margin-top:10px}
+.kpis-mini .kpi b{font-size:clamp(17px,2.4vw,21px)}
+@media(max-width:560px){.kpis-mini{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.kpis-mini .kpi{padding:8px 10px}.kpis-mini .kpi span{display:none}.kpis-mini .kpi b{font-size:15px}.kpis-mini .kpi small{font-size:11px}}
+/* Contas a pagar compactas */
+.pg-grupo{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:8px 0 2px;display:flex;gap:6px}
+.pg-grupo span{background:var(--soft);border-radius:999px;padding:0 6px}
+.pg-lin{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto 30px;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:14px}
+.pg-grupo+.pg-lin{border-top:0}
+.pg-ic{text-align:center}
+.pg-d{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.pg-q{font-size:12px;white-space:nowrap}
+.pg-v{white-space:nowrap;text-align:right}
+.pg-lin .ok-bt{width:30px;padding:0;height:28px}
+.pg-lin.atras .pg-d{color:var(--passou)}
+/* Abrindo o app */
+.abrindo{display:grid;justify-items:center;gap:12px;padding:80px 0;color:var(--mut)}
+.abrindo i{font-style:normal;display:grid;place-items:center;width:64px;height:64px;border-radius:18px;background:var(--logo);color:var(--logo-txt);font-size:30px;font-weight:800;box-shadow:0 8px 24px #0002}
+.abrindo .giro{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--acento);border-radius:50%;animation:giro .8s linear infinite}
+@keyframes giro{to{transform:rotate(360deg)}}
 /* Metas e investimentos */
 .cart-classes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
 .cart-cl{text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;cursor:pointer;color:inherit;font:inherit;display:flex;flex-direction:column;gap:1px}
@@ -366,7 +397,7 @@ svg.meses .alvo:hover{fill:var(--soft);fill-opacity:.6}
 #dica{position:fixed;z-index:30;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:6px 10px;font-size:13px;line-height:1.4;max-width:260px;box-shadow:0 6px 20px #0003}
 </style>
 <div class="faixa" id="faixa" hidden></div>
-<main id="tela"><p class="vazio">Carregando…</p></main>
+<main id="tela"><div class="abrindo"><i>R$</i><span class="giro"></span><p>Abrindo suas finanças…</p></div></main>
 
 <style>
 dialog{border:0;border-radius:16px;padding:0;width:min(600px,calc(100% - 20px));max-height:calc(100% - 20px);background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0006}
@@ -445,29 +476,29 @@ dialog.largo{width:min(860px,calc(100% - 20px))}
 <div id="dica" hidden></div>
 
 <!-- O ?v= é a versão do app (js/versao.js): ao mudar, o navegador baixa os arquivos novos -->
-<script src="js/versao.js?v=1.19"></script>
-<script src="js/config.js?v=1.19"></script>
-<script src="js/util.js?v=1.19"></script>
-<script src="js/banco.js?v=1.19"></script>
-<script src="js/calculos.js?v=1.19"></script>
-<script src="js/dialogo.js?v=1.19"></script>
-<script src="js/graficos.js?v=1.19"></script>
-<script src="js/inicio.js?v=1.19"></script>
-<script src="js/lancamentos.js?v=1.19"></script>
-<script src="js/cartoes.js?v=1.19"></script>
-<script src="js/orcamento.js?v=1.19"></script>
-<script src="js/metas.js?v=1.19"></script>
-<script src="js/carteira.js?v=1.19"></script>
-<script src="js/ajustes.js?v=1.19"></script>
-<script src="js/importar.js?v=1.19"></script>
-<script src="js/planilha.js?v=1.19"></script>
-<script src="js/perfis.js?v=1.19"></script>
-<script src="js/bancos.js?v=1.19"></script>
-<script src="js/faturas.js?v=1.19"></script>
-<script src="js/pdfs.js?v=1.19"></script>
-<script src="js/regras.js?v=1.19"></script>
-<script src="js/relatorios.js?v=1.19"></script>
-<script src="js/app.js?v=1.19"></script>
-<script src="js/instalar.js?v=1.19"></script>
+<script src="js/versao.js?v=1.20"></script>
+<script src="js/config.js?v=1.20"></script>
+<script src="js/util.js?v=1.20"></script>
+<script src="js/banco.js?v=1.20"></script>
+<script src="js/calculos.js?v=1.20"></script>
+<script src="js/dialogo.js?v=1.20"></script>
+<script src="js/graficos.js?v=1.20"></script>
+<script src="js/inicio.js?v=1.20"></script>
+<script src="js/lancamentos.js?v=1.20"></script>
+<script src="js/cartoes.js?v=1.20"></script>
+<script src="js/orcamento.js?v=1.20"></script>
+<script src="js/metas.js?v=1.20"></script>
+<script src="js/carteira.js?v=1.20"></script>
+<script src="js/ajustes.js?v=1.20"></script>
+<script src="js/importar.js?v=1.20"></script>
+<script src="js/planilha.js?v=1.20"></script>
+<script src="js/perfis.js?v=1.20"></script>
+<script src="js/bancos.js?v=1.20"></script>
+<script src="js/faturas.js?v=1.20"></script>
+<script src="js/pdfs.js?v=1.20"></script>
+<script src="js/regras.js?v=1.20"></script>
+<script src="js/relatorios.js?v=1.20"></script>
+<script src="js/app.js?v=1.20"></script>
+<script src="js/instalar.js?v=1.20"></script>
 </body>
 </html>
