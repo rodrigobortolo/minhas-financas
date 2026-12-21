@@ -1,11 +1,12 @@
 // Versão do app. Ao publicar uma versão nova:
 //  1. aumente o número e a data aqui e escreva as novidades (a mais nova primeiro);
 //  2. troque o ?v=... no fim do index.html pelo mesmo número;
-//  3. troque o nome do cache em sw.js (financas-v1.20).
+//  3. troque o nome do cache em sw.js (financas-v1.21).
 window.VERSAO = {
-  numero: '1.20',
+  numero: '1.21',
   data: '17/12/2026',
   novidades: [
+    ['1.21', 'Nuvem: quando a entrada vence ("JWT expired", depois do computador dormir ou da aba ficar parada), o app renova sozinho e tenta salvar de novo; também renova ao voltar para a aba'],
     ['1.20', 'Início: saldo de hoje em destaque (com o previsto para o fim do mês, o saldo de cada conta e o investido) e botões − Despesa, ＋ Receita e Importar; entradas, saídas e sobra menores embaixo; contas a pagar compactas, uma linha cada, separadas em atrasadas, próximos 7 dias e depois, com o total e Ver todas; tela de abertura e de entrar com o logo'],
     ['1.19', 'Relatórios: filtro Um mês (com ‹ › e calendário) e De… até…; mês sozinho mostra o gasto de cada dia; novos quadros: fixos × variáveis, em que dia da semana gasta mais, maiores gastos um por um, saldo no fim de cada mês, próximos 6 meses (o que já está combinado) e em quantos meses sobrou dinheiro; "Onde mais gastou" abre os lançamentos só do período escolhido'],
     ['1.18', 'Carteira na B3: preço médio do jeito da Receita, quanto pagou, ganho ou perda no preço, retorno total (preço + proventos + vendas), yield on cost e resultado dos que vendeu (fundo incorporado leva o custo para o novo, ex. RBRF11 → RBRX11); tocar no título ordena; 📊 Estatísticas com totais, proventos dos últimos 24 meses, peso de cada classe e rankings'],

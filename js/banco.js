@@ -36,7 +36,24 @@ const lerTxt = k => { try { return localStorage.getItem(k) || ''; } catch { retu
 let db = null, aoMudar = () => {};
 // As gravações na nuvem vão uma de cada vez, na ordem em que foram feitas
 let fila = Promise.resolve();
-const naFila = tarefa => (fila = fila.then(tarefa, tarefa));
+// O "passe" da nuvem (JWT) vale 1 hora e o Supabase renova sozinho. Com o computador dormindo ou a aba parada,
+// a renovação pode não acontecer e a nuvem responde "JWT expired". Aqui o app renova o passe e tenta de novo, uma vez.
+const expirou = e => /jwt expired|invalid jwt|jwt.*expir|token.*expir|PGRST30[13]/i.test(String(e?.message || e));
+async function renovar() {
+  if (!db) return;
+  const {error} = await db.auth.refreshSession();
+  if (error) throw new Error('a sua entrada na nuvem expirou: em Ajustes → Dados toque em Sair e entre de novo pelo link do e-mail');
+}
+async function comSessao(tarefa) {
+  try { return await tarefa(); }
+  catch (e) { if (!expirou(e)) throw e; await renovar(); return await tarefa(); }
+}
+// Passe perto de vencer (menos de 2 minutos)? Renova antes de usar
+async function garantirSessao() {
+  if (!db) return;
+  try { const {data} = await db.auth.getSession(); const exp = data?.session?.expires_at; if (exp && exp * 1000 - Date.now() < 120000) await renovar(); } catch {}
+}
+const naFila = tarefa => (fila = fila.then(() => comSessao(tarefa), () => comSessao(tarefa)));
 
 function carregarLib() {
   return window.supabase ? Promise.resolve() : new Promise((ok, erro) => {
@@ -112,10 +129,14 @@ const Banco = window.Banco = {
   },
 
   // Nuvem: baixa a lista de perfis e os itens do perfil aberto (de 1000 em 1000, o máximo por pedido)
+  // Voltou para a aba (ou o computador acordou): renova o passe da nuvem se estiver vencendo
+  async acordar() { if (this.modo === 'nuvem') await garantirSessao(); },
+
   async atualizar() {
+    await garantirSessao();
     if (this.modo !== 'nuvem' || !this.usuario) return;
     await fila.catch(() => {});
-    const {data: ps, error: e1} = await db.from(TABELA).select('id,d').eq('tipo', 'perfil').order('id');
+    const {data: ps, error: e1} = await comSessao(async () => { const r = await db.from(TABELA).select('id,d').eq('tipo', 'perfil').order('id'); if (r.error && expirou(r.error)) throw r.error; return r; });
     if (e1) throw traduzir(e1);
     this.perfis = ps.map(r => ({id: r.id, nome: r.d.nome}));
     if (!this.perfis.length) {
@@ -126,7 +147,7 @@ const Banco = window.Banco = {
     if (!this.perfis.some(p => p.id === this.perfil)) this.perfil = this.perfis.some(p => p.id === lerTxt(ATUAL)) ? lerTxt(ATUAL) : this.perfis[0].id;
     const todos = [];
     for (let de = 0; ; de += 1000) {
-      const {data, error} = await db.from(TABELA).select('id,tipo,d').eq('perfil', this.perfil).neq('tipo', 'perfil').order('id').range(de, de + 999);
+      const {data, error} = await comSessao(async () => { const r = await db.from(TABELA).select('id,tipo,d').eq('perfil', this.perfil).neq('tipo', 'perfil').order('id').range(de, de + 999); if (r.error && expirou(r.error)) throw r.error; return r; });
       if (error) throw traduzir(error);
       todos.push(...data);
       if (data.length < 1000) break;

@@ -2,7 +2,7 @@
 // Arquivos do app: busca primeiro na internet (para pegar versões novas) e usa a cópia guardada se estiver offline.
 // Bibliotecas e fontes de fora (jsdelivr, Google Fonts): usa a cópia guardada, que não muda.
 // Os dados da nuvem (Supabase) não passam por aqui: o app já guarda a última cópia por conta própria.
-const CACHE = 'financas-v1.20';
+const CACHE = 'financas-v1.21';
 const BASICOS = ['./', 'index.html', 'manifest.webmanifest', 'icones/icone-192.png'];
 
 self.addEventListener('install', e => {

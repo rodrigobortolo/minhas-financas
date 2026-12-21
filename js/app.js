@@ -148,7 +148,7 @@ addEventListener('keydown', e => {
 });
 
 // Virou o dia com o app aberto (ou voltou de outro app): recalcula
-document.addEventListener('visibilitychange', () => { if (!document.hidden) preparar().then(() => App.desenhar()); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) Banco.acordar().then(preparar).then(() => App.desenhar()); });
 
 App.aplicarCompacto();
 App.aplicarTema();
