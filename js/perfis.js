@@ -28,9 +28,10 @@ P.escolher = function () {
   });
 };
 
-// Seção em Ajustes
-P.secao = () => `<section class="caixa largo">
-  <h3>Perfis <button class="bt peq" id="pf-novo">＋ Novo perfil</button></h3>
+// O item Perfis em Ajustes: o resumo (fechado) e o que aparece ao abrir
+P.secao = () => ({
+  resumo: `Aberto: ${esc(Banco.nomePerfil())}${Banco.perfis.length > 1 ? ` · ${Banco.perfis.length} perfis` : ''}`,
+  corpo: `<div class="aj-acoes"><button class="bt peq" id="pf-novo">＋ Novo perfil</button></div>
   ${Banco.perfis.map(p => `<div class="item"><div><div class="t">📒 ${esc(p.nome)}</div>
       <div class="s">${p.id === Banco.perfil ? '<span class="pill ok">aberto agora</span>' : ''}</div></div>
     <div class="acoes" style="grid-column:auto;margin:0;flex-wrap:nowrap">
@@ -38,8 +39,8 @@ P.secao = () => `<section class="caixa largo">
       <button class="bt peq" data-pf-nome="${p.id}">✏️ Renomear</button>
       ${p.id === Banco.perfil ? '' : `<button class="bt peq perigo" data-pf-apagar="${p.id}">🗑</button>`}
     </div></div>`).join('')}
-  <p class="mut" style="margin:8px 0 0;font-size:13px">Cada perfil é um caderno separado, com as próprias contas e lançamentos. O botão 📒 no topo troca de perfil.</p>
-</section>`;
+  <p class="aj-nota">Cada perfil é um caderno separado, com as próprias contas e lançamentos. O botão 📒 no topo troca de perfil.</p>`
+});
 
 P.ligar = function (main) {
   $('pf-novo').onclick = () => formNovo();

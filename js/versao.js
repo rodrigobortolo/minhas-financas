@@ -1,11 +1,12 @@
 // Versão do app. Ao publicar uma versão nova:
 //  1. aumente o número e a data aqui e escreva as novidades (a mais nova primeiro);
 //  2. troque o ?v=... no fim do index.html pelo mesmo número;
-//  3. troque o nome do cache em sw.js (financas-v1.24).
+//  3. troque o nome do cache em sw.js (financas-v1.25).
 window.VERSAO = {
-  numero: '1.24',
+  numero: '1.25',
   data: '22/12/2026',
   novidades: [
+    ['1.25', 'Ajustes reorganizado em três grupos (Meu dinheiro, Importar e guardar, Aplicativo); cada item mostra um resumo mesmo fechado e avisa quando há lançamentos que parecem repetidos; importar e baixar com um botão em cada linha; Sair fica só no cabeçalho'],
     ['1.24', 'Ao atualizar, o app não apaga mais a cópia sem internet da Minha Estante e do Meus Jogos'],
     ['1.23', 'Botão Sair no cabeçalho (sair da conta, só travar, trocar o PIN ou a senha), “Sair da conta” também na tela do PIN e a versão do app ao lado do nome'],
     ['1.22', 'Tela de abertura: e-mail e senha na primeira vez em cada aparelho (a mesma senha da Minha Estante) e, depois, um PIN de 4 números sempre que abrir o app ou voltar a ele depois de 2 minutos; 5 erros pedem a senha de novo; em Ajustes → Senha e PIN dá para travar na hora, trocar o PIN e trocar a senha; ícones novos com o azul, verde-água e verde; sem internet, o app continua mostrando a última cópia'],

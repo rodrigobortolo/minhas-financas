@@ -1,4 +1,5 @@
-// Aba Ajustes: contas, cartões, categorias, o que se repete todo mês, dados (nuvem, Excel, JSON) e versão.
+// Aba Ajustes, em três grupos: Meu dinheiro (contas, cartões, categorias, o que se repete, nomes e regras),
+// Importar e guardar (extratos, planilha, Excel, cópia JSON, PDFs, nuvem) e Aplicativo (perfis, PIN, tema, versão).
 {
 const TIPOS_CONTA = {corrente: '🏛️ Conta corrente', poupanca: '🏦 Poupança', carteira: '👛 Dinheiro / carteira', outra: '💼 Outra'};
 
@@ -25,107 +26,116 @@ window.Ajustes = {
   }
 };
 
+// ---------- Peças da tela ----------
+// Item que abre ali mesmo ao tocar. Fechado, mostra um resumo (e um aviso, se houver algo para conferir).
+const abertos = () => new Set((U.pref('ajustes-abertos') || '').split(',').filter(Boolean));
+const itemAbre = ({chave, icone, nome, resumo, aviso, corpo}) => {
+  const ab = abertos().has(chave);
+  return `<div class="aj${ab ? '' : ' fechado'}" data-sec="${chave}">
+    <h4><button type="button" class="aj-topo" aria-expanded="${ab}" aria-controls="aj-${chave}">
+      <span class="aj-ic" aria-hidden="true">${icone}</span>
+      <span class="aj-txt"><b>${nome}</b><small>${resumo}</small></span>
+      ${aviso ? `<span class="pill perto">${aviso}</span>` : ''}<span class="aj-seta" aria-hidden="true"></span>
+    </button></h4>
+    <div class="aj-corpo" id="aj-${chave}">${corpo}</div></div>`;
+};
+// Item com um botão só: não precisa abrir
+const itemBotao = ({icone, nome, resumo, botao = ''}) => `<div class="aj aj-lin">
+  <span class="aj-ic" aria-hidden="true">${icone}</span><span class="aj-txt"><b>${nome}</b><small>${resumo}</small></span>${botao}</div>`;
+const grupo = (nome, itens) => `<h3 class="aj-tit">${nome}</h3><section class="caixa aj-grupo" aria-label="${nome}">${itens.filter(Boolean).join('')}</section>`;
+const qtd = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+const TEMAS = [['oceano', '🌊 Oceano'], ['classico', '🌲 Clássico']];
+
 // ---------- A aba ----------
 Telas.ajustes = {
   desenhar(main) {
-    const hoje = U.hoje();
-    const recs = Banco.de('recorrente').sort((a, b) => (!!a.fim && a.fim < U.mesDe(hoje)) - (!!b.fim && b.fim < U.mesDe(hoje)) || a.dia - b.dia);
+    const hoje = U.hoje(), v = window.VERSAO, nuvem = Banco.modo === 'nuvem';
+
+    // Contas e cartões
+    const contas = Calc.contas(true), cartoes = Calc.cartoes(true);
+    const guardadas = contas.filter(c => c.arquivada).length, guardados = cartoes.filter(k => k.arquivado).length;
+    const listaContas = contas.map(c => `<div class="item" role="button" tabindex="0" data-conta="${c.id}" style="cursor:pointer"${c.arquivada ? ' title="Guardada"' : ''}>
+      <div><div class="t" style="--cor:${Calc.corDe(c) || 'transparent'}${c.arquivada ? ';opacity:.5' : ''}"><span class="ponto"></span> ${esc(c.nome)}</div><div class="s">${TIPOS_CONTA[c.tipoConta] || ''}${c.arquivada ? ' · guardada' : ''}</div></div>
+      <div class="v n">${U.dinheiro(Calc.saldoConta(c, hoje))}</div></div>`).join('') || '<p class="vazio">Nenhuma conta.</p>';
+    const listaCartoes = cartoes.map(k => `<div class="item" role="button" tabindex="0" data-cartao="${k.id}" style="cursor:pointer">
+      <div><div class="t" style="--cor:${Calc.corDe(k) || 'transparent'}${k.arquivado ? ';opacity:.5' : ''}"><span class="ponto"></span> ${esc(k.nome)}</div><div class="s">fecha dia ${k.fechamento} · vence dia ${k.vencimento}${k.arquivado ? ' · guardado' : ''}</div></div>
+      <div class="v n">${k.limite ? `<small class="mut">limite</small> ${U.dinheiro(k.limite)}` : ''}</div></div>`).join('') || '<p class="vazio">Nenhum cartão.</p>';
+
+    // Categorias, com quantos lançamentos cada uma tem
     const usoCat = new Map();
     for (const l of Calc.lancs()) if (l.cat) usoCat.set(l.cat, (usoCat.get(l.cat) || 0) + 1);
-    const cats = nat => Calc.categorias(nat).map(c => `<button type="button" class="pill" data-cat="${c.id}" style="height:30px;font-size:14px;cursor:pointer;border:1px solid var(--line)">${c.icone || ''} ${esc(c.nome)}${usoCat.get(c.id) ? ` <span class="mut" style="font-weight:500">${usoCat.get(c.id)}</span>` : ''}</button>`).join(' ');
-    const v = window.VERSAO;
+    const desp = Calc.categorias('despesa'), rece = Calc.categorias('receita');
+    const cats = lista => `<div class="acoes" style="gap:6px">${lista.map(c => `<button type="button" class="pill" data-cat="${c.id}" style="height:30px;font-size:14px;cursor:pointer;border:1px solid var(--line)">${c.icone || ''} ${esc(c.nome)}${usoCat.get(c.id) ? ` <span class="mut" style="font-weight:500">${usoCat.get(c.id)}</span>` : ''}</button>`).join(' ')}</div>`;
+
+    // O que se repete todo mês
+    const parou = r => !!r.fim && r.fim < U.mesDe(hoje);
+    const recs = Banco.de('recorrente').sort((a, b) => parou(a) - parou(b) || a.dia - b.dia);
+    const ativas = recs.filter(r => !parou(r));
+    // Outra conta que se repete com o mesmo valor, perto do mesmo dia, no mesmo lugar: provavelmente repetida
+    const gemeaDe = r => parou(r) ? null : ativas.find(o => o !== r && o.natureza === r.natureza && Math.abs(o.valor - r.valor) < .01
+      && Math.abs(o.dia - r.dia) <= 3 && (r.cartao ? o.cartao === r.cartao : o.conta === r.conta));
+    const nGemeas = ativas.filter(gemeaDe).length;
+    const mais12 = U.nomeMes(U.somarMes(Calc.horizonte(), 12), 'ano');
+    const listaRecs = recs.map(r => {
+      const g = gemeaDe(r);
+      return `<div class="item" role="button" tabindex="0" data-rec="${r.id}" style="cursor:pointer${parou(r) ? ';opacity:.5' : ''}">
+        <div><div class="t">${Calc.cat(r.cat).icone || ''} ${esc(r.nome || r.desc)}</div><div class="s">${g ? `<span class="pill perto" title="Mesmo valor e mesmo dia que “${esc(g.nome || g.desc)}”: apague uma das duas">⚠ parece repetida</span> ` : ''}dia ${r.dia} · ${esc(Calc.onde(r))}${r.fim ? ` · ${parou(r) ? 'parou em' : 'até'} ${U.nomeMes(r.fim, 'ano')}` : ''}</div></div>
+        <div class="v n ${r.natureza === 'receita' ? 'entra' : ''}">${r.natureza === 'receita' ? '+' : ''}${U.dinheiro(r.valor)}</div></div>`;
+    }).join('') || '<p class="vazio">Nada se repete ainda. Ao lançar o aluguel ou o salário, marque “Repete todo mês”.</p>';
+
+    const tema = U.pref('tema') || 'oceano';
+    const novidades = lista => `<ul class="aj-nov">${lista.map(([n, t]) => `<li><b>${esc(n)}</b> – ${esc(t)}</li>`).join('')}</ul>`;
 
     main.innerHTML = `
       <h2 class="tit">Ajustes</h2>
-      <div class="grade">
-        ${Perfis.secao()}
-        <section class="caixa">
-          <h3>Contas <button class="bt peq" id="a-conta">＋ Conta</button></h3>
-          ${Calc.contas(true).map(c => `<div class="item" role="button" tabindex="0" data-conta="${c.id}" style="cursor:pointer"${c.arquivada ? ' title="Guardada"' : ''}>
-            <div><div class="t" style="--cor:${Calc.corDe(c) || 'transparent'}${c.arquivada ? ';opacity:.5' : ''}"><span class="ponto"></span> ${esc(c.nome)}</div><div class="s">${TIPOS_CONTA[c.tipoConta] || ''}${c.arquivada ? ' · guardada' : ''}</div></div>
-            <div class="v n">${U.dinheiro(Calc.saldoConta(c, hoje))}</div></div>`).join('') || '<p class="vazio">Nenhuma conta.</p>'}
-        </section>
-        <section class="caixa">
-          <h3>Cartões de crédito <button class="bt peq" id="a-cartao">＋ Cartão</button></h3>
-          ${Calc.cartoes(true).map(k => `<div class="item" role="button" tabindex="0" data-cartao="${k.id}" style="cursor:pointer">
-            <div><div class="t" style="--cor:${Calc.corDe(k) || 'transparent'}${k.arquivado ? ';opacity:.5' : ''}"><span class="ponto"></span> 💳 ${esc(k.nome)}</div><div class="s">fecha dia ${k.fechamento} · vence dia ${k.vencimento}${k.arquivado ? ' · guardado' : ''}</div></div>
-            <div class="v n">${k.limite ? U.dinheiro(k.limite) : ''}</div></div>`).join('') || '<p class="vazio">Nenhum cartão.</p>'}
-        </section>
-        <section class="caixa largo">
-          <h3>Categorias <button class="bt peq" id="a-cat">＋ Categoria</button></h3>
-          <p class="mut" style="margin:0 0 6px;font-size:13px">Despesas</p><div class="acoes" style="gap:6px">${cats('despesa')}</div>
-          <p class="mut" style="margin:12px 0 6px;font-size:13px">Receitas</p><div class="acoes" style="gap:6px">${cats('receita')}</div>
-        </section>
-        ${Regras.secao()}
-        <section class="caixa largo">
-          <h3>Repetem todo mês <small>marque 🔁 num lançamento novo ou ao editar um</small></h3>
-          <div class="acoes" style="gap:6px;margin-bottom:6px;font-size:14px">🔁 Criadas até <b>${U.nomeMes(Calc.horizonte())}</b>
-            <button type="button" class="bt peq" id="a-rec-mais">＋ 12 meses (até ${U.nomeMes(U.somarMes(Calc.horizonte(), 12), 'ano')})</button>
-            <span class="mut" style="font-size:12px">Os meses aparecem em Lançamentos como "a pagar" e "a receber". Para parar uma, toque nela e escolha o último mês.</span></div>
-          ${recs.length ? recs.map(r => {
-            const parou = r.fim && r.fim < U.mesDe(hoje);
-            // Outra conta que se repete com o mesmo valor, perto do mesmo dia, no mesmo lugar: provavelmente repetida
-            const gemea = !parou && recs.find(o => o !== r && !(o.fim && o.fim < U.mesDe(hoje)) && o.natureza === r.natureza && Math.abs(o.valor - r.valor) < .01
-              && Math.abs(o.dia - r.dia) <= 3 && (r.cartao ? o.cartao === r.cartao : o.conta === r.conta));
-            return `<div class="item" role="button" tabindex="0" data-rec="${r.id}" style="cursor:pointer${parou ? ';opacity:.5' : ''}">
-              <div><div class="t">${Calc.cat(r.cat).icone || ''} ${esc(r.nome || r.desc)}</div><div class="s">${gemea ? `<span class="pill perto" title="Mesmo valor e mesmo dia que “${esc(gemea.nome || gemea.desc)}”: apague uma das duas">⚠ parece repetida</span> ` : ''}dia ${r.dia} · ${esc(Calc.onde(r))}${r.fim ? ` · ${parou ? 'parou em' : 'até'} ${U.nomeMes(r.fim, 'ano')}` : ''}</div></div>
-              <div class="v n ${r.natureza === 'receita' ? 'entra' : ''}">${r.natureza === 'receita' ? '+' : ''}${U.dinheiro(r.valor)}</div></div>`;
-          }).join('') : '<p class="vazio">Nada se repete ainda. Ao lançar o aluguel ou o salário, marque “Repete todo mês”.</p>'}
-        </section>
-        <section class="caixa largo">
-          <h3>Dados</h3>
-          <p style="margin:0 0 10px">${Banco.modo === 'nuvem'
-            ? `☁️ Na nuvem, conectado como <b>${esc(Banco.usuario || '')}</b>. Os dados aparecem em todos os aparelhos em que você entrar.`
-            : '💻 Guardado <b>só neste navegador</b>. Para usar no celular e no computador, configure a nuvem (veja o README) ou exporte e importe o JSON.'}</p>
-          <div class="acoes">
-            <button class="bt" id="a-extrato">🏦 Importar extratos e faturas (CSV, OFX ou PDF)</button>
-            <button class="bt" id="a-xlsx">⬇️ Exportar para Excel</button>
-            <button class="bt" id="a-json">⬇️ Cópia de segurança (JSON)</button>
-            <label class="bt">📂 Importar Excel, planilha antiga ou JSON<input id="a-arq" type="file" accept=".xlsx,.xls,.json" hidden></label>
-            ${Banco.modo === 'nuvem' ? '<button class="bt" id="a-atualizar">↻ Atualizar</button><button class="bt" id="a-sair">Sair</button>' : ''}
-          </div>
-          ${Pdfs.suportado ? `<div class="acoes" style="margin-top:10px;font-size:14px">📄 PDFs das faturas (só neste computador): <b>${Pdfs.nomePasta() ? 'pasta ' + esc(Pdfs.nomePasta()) : 'nenhuma pasta'}</b>
-            <button class="bt peq" id="a-pdfs">${Pdfs.nomePasta() ? 'Trocar pasta' : '📁 Escolher pasta'}</button></div>` : ''}
-          <p class="mut" style="font-size:13px;margin:10px 0 0">O Excel tem uma aba com todos os lançamentos. Dá para editar e importar de volta: a coluna “ID (não altere)” faz a importação atualizar em vez de duplicar; linhas sem ID viram lançamentos novos. O JSON guarda tudo (contas, cartões, metas…).</p>
-        </section>
-        ${Banco.modo === 'nuvem' ? `<section class="caixa largo" data-sec="acesso">
-          <h3>🔒 Senha e PIN</h3>
-          <div class="acoes">
-            <button class="bt" id="a-travar">Travar agora</button>
-            <button class="bt" id="a-pin">Trocar o PIN</button>
-            <button class="bt" id="a-senha">Trocar a senha</button>
-          </div>
-          <p class="mut" style="font-size:13px;margin:8px 0 0">O PIN vale só neste aparelho e é pedido ao abrir o app ou ao voltar depois de 2 minutos fora. A senha é a mesma da Minha Estante e dos Jogos.</p>
-        </section>` : ''}
-        <section class="caixa largo" data-sec="tema">
-          <h3>🎨 Tema de cores</h3>
-          <div class="seg" role="group" aria-label="Tema">
-            ${[['oceano', '🌊 Oceano'], ['classico', '🌲 Clássico']].map(([k, n]) => `<button type="button" data-tema="${k}" aria-pressed="${(U.pref('tema') || 'oceano') === k}">${n}</button>`).join('')}
-          </div>
-          <p class="mut" style="font-size:13px;margin:8px 0 0">Oceano: azul, verde-água e verde. Clássico: o verde escuro de antes. Fica guardado neste aparelho.</p>
-        </section>
-        <section class="caixa largo">
-          <h3>Versão ${esc(v.numero)} <small>${esc(v.data)}</small></h3>
-          <ul style="margin:0;padding-left:18px;font-size:14px">${v.novidades.map(([n, t]) => `<li><b>${esc(n)}</b> – ${esc(t)}</li>`).join('')}</ul>
-          <div class="acoes" style="margin-top:10px"><button class="bt peq" id="a-versao">Buscar versão nova</button></div>
-        </section>
-      </div>`;
+      ${grupo('Meu dinheiro', [
+        itemAbre({chave: 'contas', icone: '🏛️', nome: 'Contas',
+          resumo: contas.length ? qtd(contas.length - guardadas, 'conta', 'contas') + (guardadas ? ` · ${qtd(guardadas, 'guardada', 'guardadas')}` : '') : 'Comece por aqui: cadastre a conta do banco',
+          corpo: `<div class="aj-acoes"><button class="bt peq" id="a-conta">＋ Conta</button><span class="mut">Toque numa conta para mudar.</span></div>${listaContas}`}),
+        itemAbre({chave: 'cartoes', icone: '💳', nome: 'Cartões de crédito',
+          resumo: cartoes.length ? qtd(cartoes.length - guardados, 'cartão', 'cartões') + (guardados ? ` · ${qtd(guardados, 'guardado', 'guardados')}` : '') : 'Nenhum cartão',
+          corpo: `<div class="aj-acoes"><button class="bt peq" id="a-cartao">＋ Cartão</button><span class="mut">Toque num cartão para mudar.</span></div>${listaCartoes}`}),
+        itemAbre({chave: 'categorias', icone: '🗂️', nome: 'Categorias', resumo: `${desp.length} de despesa · ${rece.length} de receita`,
+          corpo: `<div class="aj-acoes"><button class="bt peq" id="a-cat">＋ Categoria</button><span class="mut">O número é quantos lançamentos ela tem.</span></div>
+            <p class="aj-sub">Despesas</p>${cats(desp)}<p class="aj-sub">Receitas</p>${cats(rece)}`}),
+        itemAbre({chave: 'repetem', icone: '🔁', nome: 'Repetem todo mês',
+          resumo: ativas.length ? `${qtd(ativas.length, 'lançamento', 'lançamentos')} · criados até ${U.nomeMes(Calc.horizonte())}` : 'Aluguel, salário, assinaturas…',
+          aviso: nGemeas ? `⚠ ${nGemeas}<span class="aj-pc"> para conferir</span>` : '',
+          corpo: `<div class="aj-acoes"><button type="button" class="bt peq" id="a-rec-mais">＋ 12 meses (até ${mais12})</button></div>
+            <p class="aj-nota">Para criar um, marque 🔁 num lançamento novo ou ao editar. Para parar, toque nele e escolha o último mês.</p>${listaRecs}`}),
+        itemAbre({chave: 'regras', icone: '🏷️', nome: 'Nomes e regras', ...Regras.secao()})
+      ])}
+      ${grupo('Importar e guardar', [
+        itemBotao({icone: '🏦', nome: 'Extratos e faturas', resumo: 'Arquivos do banco em CSV, OFX ou PDF', botao: '<button class="bt peq" id="a-extrato">Importar</button>'}),
+        itemBotao({icone: '📂', nome: 'Planilha ou cópia de segurança', resumo: 'Traz de volta um Excel, a planilha antiga ou o JSON',
+          botao: '<button class="bt peq" id="a-trazer">Importar</button><input id="a-arq" type="file" accept=".xlsx,.xls,.json" hidden>'}),
+        itemBotao({icone: '📊', nome: 'Excel com os lançamentos', resumo: 'Dá para editar e importar de volta. Não mude a coluna ID: é ela que evita duplicar', botao: '<button class="bt peq" id="a-xlsx">Baixar</button>'}),
+        itemBotao({icone: '💾', nome: 'Cópia de segurança', resumo: 'Tudo num arquivo JSON: contas, cartões, metas, lançamentos', botao: '<button class="bt peq" id="a-json">Baixar</button>'}),
+        Pdfs.suportado && itemBotao({icone: '📄', nome: 'Pasta dos PDFs das faturas', resumo: Pdfs.nomePasta() ? `Pasta “${esc(Pdfs.nomePasta())}”, só neste computador` : 'Para o botão Ver PDF em Cartões; nada vai para a internet',
+          botao: `<button class="bt peq" id="a-pdfs">${Pdfs.nomePasta() ? 'Trocar' : 'Escolher'}</button>`}),
+        nuvem ? itemBotao({icone: '☁️', nome: 'Nuvem', resumo: `Conectado como ${esc(Banco.usuario || '')}`, botao: '<button class="bt peq" id="a-atualizar">Atualizar</button>'})
+          : itemBotao({icone: '💻', nome: 'Guardado só neste navegador', resumo: 'Para usar em outro aparelho, baixe a cópia de segurança e importe lá, ou ligue a nuvem (veja o README)'})
+      ])}
+      ${grupo('Aplicativo', [
+        itemAbre({chave: 'perfis', icone: '📒', nome: 'Perfis', ...Perfis.secao()}),
+        nuvem && itemAbre({chave: 'acesso', icone: '🔒', nome: 'Senha e PIN', resumo: 'Travar, trocar o PIN ou a senha',
+          corpo: `<div class="acoes"><button class="bt peq" id="a-travar">Travar agora</button><button class="bt peq" id="a-pin">Trocar o PIN</button><button class="bt peq" id="a-senha">Trocar a senha</button></div>
+            <p class="aj-nota">O PIN vale só neste aparelho e é pedido ao abrir o app ou ao voltar depois de 2 minutos fora. A senha é a mesma da Minha Estante e dos Jogos. Para sair da conta, use o botão Sair no topo.</p>`}),
+        itemAbre({chave: 'tema', icone: '🎨', nome: 'Tema de cores', resumo: (TEMAS.find(([k]) => k === tema) || TEMAS[0])[1].replace(/^\S+ /, ''),
+          corpo: `<div class="seg" role="group" aria-label="Tema">${TEMAS.map(([k, n]) => `<button type="button" data-tema="${k}" aria-pressed="${tema === k}">${n}</button>`).join('')}</div>
+            <p class="aj-nota">Oceano: azul, verde-água e verde. Clássico: o verde escuro de antes. Fica guardado neste aparelho.</p>`}),
+        itemAbre({chave: 'versao', icone: 'ℹ️', nome: `Versão ${esc(v.numero)}`, resumo: `${esc(v.data)} · o que mudou`,
+          corpo: `<div class="aj-acoes"><button class="bt peq" id="a-versao">Buscar versão nova</button></div>${novidades(v.novidades.slice(0, 3))}
+            <details class="aj-mais"><summary>Ver todas as versões</summary>${novidades(v.novidades.slice(3))}</details>`})
+      ])}`;
 
-    // Cada parte começa fechada: toque no título para abrir (o app lembra quais ficaram abertas)
-    const abertas = new Set((U.pref('ajustes-abertos') || '').split(',').filter(Boolean));
-    main.querySelectorAll('.grade > section.caixa').forEach((s, i) => {
-      const h = s.querySelector('h3'); if (!h) return;
-      const chave = s.dataset.sec || U.simples(h.firstChild?.textContent || String(i)).trim().split(' ')[0] || String(i);
-      const corpo = document.createElement('div'); corpo.className = 'sec-corpo';
-      while (h.nextSibling) corpo.appendChild(h.nextSibling);
-      s.appendChild(corpo);
-      s.classList.add('sec');
-      const seta = document.createElement('span'); seta.className = 'sec-seta'; seta.setAttribute('aria-hidden', 'true'); h.prepend(seta);
-      h.tabIndex = 0; h.setAttribute('role', 'button');
-      const marcar = () => { const ab = abertas.has(chave); s.classList.toggle('fechada', !ab); h.setAttribute('aria-expanded', ab); };
-      const trocar = e => { if (e.target.closest('button,a,label,input,select')) return; abertas.has(chave) ? abertas.delete(chave) : abertas.add(chave); U.pref('ajustes-abertos', [...abertas].join(',')); marcar(); };
-      h.onclick = trocar; h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); trocar(e); } };
-      marcar();
+    // Toque no item para abrir ou fechar (o app lembra quais ficaram abertos)
+    main.querySelectorAll('.aj-topo').forEach(b => b.onclick = () => {
+      const s = b.closest('.aj'), ab = abertos(), abrir = s.classList.contains('fechado');
+      abrir ? ab.add(s.dataset.sec) : ab.delete(s.dataset.sec);
+      U.pref('ajustes-abertos', [...ab].join(','));
+      s.classList.toggle('fechado', !abrir);
+      b.setAttribute('aria-expanded', abrir);
     });
     $('a-rec-mais').onclick = () => Ajustes.continuarRepetindo();
     main.querySelectorAll('[data-tema]').forEach(b => b.onclick = () => { U.pref('tema', b.dataset.tema); App.aplicarTema(); App.desenhar(); });
@@ -146,9 +156,9 @@ Telas.ajustes = {
     if ($('a-pdfs')) $('a-pdfs').onclick = () => Pdfs.explicar();
     $('a-xlsx').onclick = () => Importar.exportarExcel().catch(e => U.toast('Erro: ' + e.message));
     $('a-json').onclick = () => Importar.exportarJSON();
+    $('a-trazer').onclick = () => $('a-arq').click();
     $('a-arq').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) Importar.arquivo(f); };
     if ($('a-travar')) { $('a-travar').onclick = () => Acesso.travar(); $('a-pin').onclick = () => Acesso.trocarPin(); $('a-senha').onclick = () => Acesso.trocarSenha(); }
-    if ($('a-sair')) $('a-sair').onclick = () => Acesso.menu();
     if ($('a-atualizar')) $('a-atualizar').onclick = () => Banco.atualizar().then(() => U.toast('Atualizado')).catch(e => U.toast('Erro: ' + e.message));
     $('a-versao').onclick = async () => {
       try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); } catch {}

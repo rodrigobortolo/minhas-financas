@@ -155,14 +155,32 @@ h2.tit small{font-size:14px;color:var(--mut);font-weight:500}
 .bt.forte:hover{background:var(--acento-forte)}
 @media(prefers-color-scheme:dark){.bt.forte{color:#06231a}}
 .voltar-bt{margin:10px 0 -4px}
-/* Ajustes: partes que abrem e fecham */
-.sec h3{cursor:pointer;user-select:none;margin:0;justify-content:flex-start;align-items:center;gap:6px}
-.sec h3>button,.sec h3>small,.sec h3>a,.sec h3>label{margin-left:auto}
-.sec .sec-seta::before{content:'▾';display:inline-block;width:14px;color:var(--mut);transition:transform .15s}
-.sec.fechada .sec-seta::before{transform:rotate(-90deg)}
-.sec.fechada .sec-corpo{display:none}
-.sec .sec-corpo{margin-top:10px}
-.sec.fechada{padding-block:10px}
+/* Ajustes: grupos de itens; tocar no item abre ali mesmo */
+.aj-tit{margin:18px 0 6px;font-size:14px;color:var(--mut)}
+h2.tit+.aj-tit{margin-top:8px}
+.aj-grupo{padding:0;overflow:hidden}
+.aj+.aj{border-top:1px solid var(--line)}
+.aj h4{margin:0;font:inherit}
+.aj-topo,.aj-lin{width:100%;min-height:58px;padding:8px 14px;display:flex;align-items:center;gap:12px;text-align:left}
+.aj-topo{border:0;background:none;cursor:pointer}
+.aj-topo:hover{background:var(--soft)}
+.aj-topo:focus-visible{outline-offset:-3px}
+.aj-ic{flex:none;width:26px;text-align:center;font-size:19px}
+.aj-txt{flex:1;display:grid;line-height:1.35}
+.aj-txt b{font-size:16px;font-weight:700}
+.aj-txt small{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
+.aj-lin .bt{flex:none;min-width:84px}
+.aj-seta{flex:none;width:9px;height:9px;margin:0 5px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(-135deg) translate(-2px,-2px);transition:transform .15s}
+.fechado .aj-seta{transform:rotate(45deg) translate(-2px,-2px)}
+.fechado .aj-corpo{display:none}
+.aj-corpo{padding:2px 14px 14px 52px}
+@media(max-width:640px){.aj-corpo{padding-left:14px}.aj-pc{display:none}}
+.aj-acoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px;font-size:13px}
+.aj-nota{margin:8px 0;font-size:13px;color:var(--mut)}
+.aj-sub{margin:12px 0 6px;font-size:13px;color:var(--mut)}
+.aj-nov{margin:8px 0;padding-left:18px;font-size:14px}
+.aj-nov li{margin-bottom:6px}
+.aj-mais summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--acento)}
 .bt.peq{height:30px;padding:0 10px;font-size:13px;border-radius:8px}
 .bt.perigo{color:var(--sai)}
 .bt:disabled{opacity:.5;cursor:default}
@@ -478,9 +496,9 @@ dialog.largo{width:min(860px,calc(100% - 20px))}
 <div id="dica" hidden></div>
 
 <!-- O ?v= é a versão do app (js/versao.js): ao mudar, o navegador baixa os arquivos novos -->
-<script src="js/versao.js?v=1.24"></script>
-<script src="js/config.js?v=1.24"></script>
-<script src="js/acesso.js?v=1.24"></script>
+<script src="js/versao.js?v=1.25"></script>
+<script src="js/config.js?v=1.25"></script>
+<script src="js/acesso.js?v=1.25"></script>
 <script>
 Acesso.iniciar({
   nome: 'Minhas Finanças',
@@ -490,27 +508,27 @@ Acesso.iniciar({
   avisar: t => U.toast(t)
 });
 </script>
-<script src="js/util.js?v=1.24"></script>
-<script src="js/banco.js?v=1.24"></script>
-<script src="js/calculos.js?v=1.24"></script>
-<script src="js/dialogo.js?v=1.24"></script>
-<script src="js/graficos.js?v=1.24"></script>
-<script src="js/inicio.js?v=1.24"></script>
-<script src="js/lancamentos.js?v=1.24"></script>
-<script src="js/cartoes.js?v=1.24"></script>
-<script src="js/orcamento.js?v=1.24"></script>
-<script src="js/metas.js?v=1.24"></script>
-<script src="js/carteira.js?v=1.24"></script>
-<script src="js/ajustes.js?v=1.24"></script>
-<script src="js/importar.js?v=1.24"></script>
-<script src="js/planilha.js?v=1.24"></script>
-<script src="js/perfis.js?v=1.24"></script>
-<script src="js/bancos.js?v=1.24"></script>
-<script src="js/faturas.js?v=1.24"></script>
-<script src="js/pdfs.js?v=1.24"></script>
-<script src="js/regras.js?v=1.24"></script>
-<script src="js/relatorios.js?v=1.24"></script>
-<script src="js/app.js?v=1.24"></script>
-<script src="js/instalar.js?v=1.24"></script>
+<script src="js/util.js?v=1.25"></script>
+<script src="js/banco.js?v=1.25"></script>
+<script src="js/calculos.js?v=1.25"></script>
+<script src="js/dialogo.js?v=1.25"></script>
+<script src="js/graficos.js?v=1.25"></script>
+<script src="js/inicio.js?v=1.25"></script>
+<script src="js/lancamentos.js?v=1.25"></script>
+<script src="js/cartoes.js?v=1.25"></script>
+<script src="js/orcamento.js?v=1.25"></script>
+<script src="js/metas.js?v=1.25"></script>
+<script src="js/carteira.js?v=1.25"></script>
+<script src="js/ajustes.js?v=1.25"></script>
+<script src="js/importar.js?v=1.25"></script>
+<script src="js/planilha.js?v=1.25"></script>
+<script src="js/perfis.js?v=1.25"></script>
+<script src="js/bancos.js?v=1.25"></script>
+<script src="js/faturas.js?v=1.25"></script>
+<script src="js/pdfs.js?v=1.25"></script>
+<script src="js/regras.js?v=1.25"></script>
+<script src="js/relatorios.js?v=1.25"></script>
+<script src="js/app.js?v=1.25"></script>
+<script src="js/instalar.js?v=1.25"></script>
 </body>
 </html>

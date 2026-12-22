@@ -10,8 +10,8 @@ Projeto de estudo.
 
 Na primeira vez o app cria as categorias padrão e a conta **Carteira**. Depois:
 
-1. **⚙️ Ajustes → ＋ Conta**: cadastre a conta do banco com o **saldo de hoje** (o que o banco mostra).
-2. **⚙️ Ajustes → ＋ Cartão**: nome, **dia do fechamento** e **dia do vencimento** (e o limite, se quiser).
+1. **⚙️ Ajustes → Contas → ＋ Conta**: cadastre a conta do banco com o **saldo de hoje** (o que o banco mostra).
+2. **⚙️ Ajustes → Cartões de crédito → ＋ Cartão**: nome, **dia do fechamento** e **dia do vencimento** (e o limite, se quiser).
 3. Toque em **＋** a cada gasto ou entrada. No computador, a tecla **N** também abre.
 
 ## O que ele faz
@@ -71,7 +71,7 @@ js/lancamentos.js    aba Lançamentos e o formulário de lançamento
 js/cartoes.js        aba Cartões, pagar fatura e cadastro do cartão
 js/orcamento.js      aba Orçamento
 js/metas.js          aba Metas (metas e investimentos)
-js/ajustes.js        aba Ajustes (contas, categorias, repetidos, dados) e a tela Entrar
+js/ajustes.js        aba Ajustes em três grupos (Meu dinheiro, Importar e guardar, Aplicativo) e a tela Entrar
 js/importar.js       extrato CSV/OFX, Excel e JSON
 js/planilha.js       lê a planilha antiga (abas = contas, meses lado a lado)
 js/perfis.js         perfis: trocar, criar (copiando categorias, contas e dicionário), renomear, apagar
@@ -124,9 +124,9 @@ Diferente dos jogos, **ninguém vê nada sem entrar**, e cada conta só enxerga 
 - **Sair** (no cabeçalho): sai da conta só neste aparelho. Também dá para só travar, trocar o PIN ou a senha.
 - O PIN protege contra quem pega o aparelho. Quem protege os dados na nuvem é a senha, com as regras do Supabase.
 
-Ao **Sair** (em Ajustes), a cópia guardada naquele aparelho é apagada.
+Ao **Sair**, a cópia guardada naquele aparelho é apagada.
 Sem a nuvem configurada, o app funciona igual, mas os dados ficam só no navegador onde foram feitos
-(para levar para outro aparelho: Ajustes → Cópia de segurança (JSON) → Importar no outro).
+(para levar para outro aparelho: Ajustes → Cópia de segurança → Baixar; no outro, Ajustes → Planilha ou cópia de segurança → Importar).
 
 Se você já usou o modo "só no navegador" e depois configurar a nuvem: antes, baixe o JSON; depois de entrar,
 importe o JSON.
@@ -164,7 +164,7 @@ Em **Lançamentos → 🏦 Importar extratos** (ou Ajustes), escolha os arquivos
 
 ## Planilha antiga (uma aba por conta, meses lado a lado)
 
-Em **Ajustes → 📂 Importar Excel, planilha antiga ou JSON**, escolha a planilha. O app reconhece o formato:
+Em **Ajustes → Planilha ou cópia de segurança → Importar**, escolha a planilha. O app reconhece o formato:
 
 - **Cada aba é uma conta** (Inter, Nubank…). Se a conta ainda não existe, é criada com o saldo inicial do 1º mês.
 - **Cada mês é um bloco de 4 colunas**: Data | Valor | Descrição | Saldo, com a data do mês na linha de cima e o

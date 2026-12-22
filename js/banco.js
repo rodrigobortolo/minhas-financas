@@ -42,7 +42,7 @@ const expirou = e => /jwt expired|invalid jwt|jwt.*expir|token.*expir|PGRST30[13
 async function renovar() {
   if (!db) return;
   const {error} = await db.auth.refreshSession();
-  if (error) throw new Error('a sua entrada na nuvem expirou: em Ajustes → Dados toque em Sair e entre de novo');
+  if (error) throw new Error('a sua entrada na nuvem expirou: toque em Sair, no topo, e entre de novo');
 }
 async function comSessao(tarefa) {
   try { return await tarefa(); }

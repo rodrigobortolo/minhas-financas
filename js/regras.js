@@ -94,16 +94,16 @@ R.secao = function () {
   const conta = new Map();
   for (const l of Calc.lancs()) { if (l.natureza === 'fatura') continue; const r = R.achar(l.desc, l.natureza, l); if (r) conta.set(r.id, (conta.get(r.id) || 0) + 1); }
   const semNome = Calc.lancs().filter(l => l.fitid && !l.nome && (l.natureza === 'despesa' || l.natureza === 'receita')).length;
-  return `<section class="caixa largo">
-    <h3>🏷️ Nomes e regras <span class="acoes" style="margin-left:auto"><button class="bt peq" id="rg-lote">✏️ Renomear em lote</button><button class="bt peq" id="rg-nova">＋ Regra</button></span></h3>
-    <p class="mut" style="margin:0 0 8px;font-size:13px">Quando a descrição do banco tiver o texto da regra, o lançamento ganha o nome (e a categoria) da regra. A descrição do banco continua guardada.
-      ${semNome ? `Ainda há ${semNome} lançamentos importados sem nome.` : ''}</p>
+  return {
+    resumo: `${regras.length ? `${regras.length} ${regras.length === 1 ? 'regra' : 'regras'}` : 'Nenhuma regra'}${semNome ? ` · ${semNome.toLocaleString('pt-BR')} ${semNome === 1 ? 'lançamento' : 'lançamentos'} sem nome` : ''}`,
+    corpo: `<div class="aj-acoes"><button class="bt peq" id="rg-nova">＋ Regra</button><button class="bt peq" id="rg-lote">✏️ Renomear em lote</button></div>
+    <p class="aj-nota">Quando a descrição do banco tiver o texto da regra, o lançamento ganha o nome (e a categoria) da regra. A descrição do banco continua guardada.</p>
     ${regras.length ? `<div class="regras">${regras.map(r => `<div class="item" role="button" tabindex="0" data-regra="${r.id}" style="cursor:pointer">
       <div><div class="t">${r.cat ? (Calc.cat(r.cat).icone || '') + ' ' : ''}${esc(r.nome || '(sem nome, só categoria)')}</div>
       <div class="s">contém “${esc(r.chave)}”${temCond(r) ? ` · ${R.textoCond(r)}` : ''}${r.cat ? ` · ${esc(Calc.cat(r.cat).nome)}` : ''}${r.natureza === 'receita' ? ' · receita' : ''}</div></div>
       <div class="v n mut" style="font-size:13px">${conta.get(r.id) || 0} lanç.</div></div>`).join('')}</div>`
-      : '<p class="vazio">Nenhuma regra ainda. Abra um lançamento importado, escreva um nome e marque “usar nos parecidos”, ou dê nomes na tela de importação.</p>'}
-  </section>`;
+      : '<p class="vazio">Nenhuma regra ainda. Abra um lançamento importado, escreva um nome e marque “usar nos parecidos”, ou dê nomes na tela de importação.</p>'}`
+  };
 };
 R.ligar = function (main) {
   $('rg-nova').onclick = () => R.form();
