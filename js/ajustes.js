@@ -1,30 +1,11 @@
 // Aba Ajustes: contas, cartões, categorias, o que se repete todo mês, dados (nuvem, Excel, JSON) e versão.
-// Também a tela "Entrar", que aparece no modo nuvem para quem ainda não entrou.
 {
 const TIPOS_CONTA = {corrente: '🏛️ Conta corrente', poupanca: '🏦 Poupança', carteira: '👛 Dinheiro / carteira', outra: '💼 Outra'};
 
-// ---------- Entrar (modo nuvem) ----------
+// ---------- Sem conta aberta (modo nuvem) ----------
+// Quem pede e-mail, senha e PIN é a tela de abertura (js/acesso.js), que cobre tudo. Aqui fica só o fundo.
 Telas.entrar = {
-  desenhar(main) {
-    main.innerHTML = `<div class="caixa" style="max-width:440px;margin:30px auto;text-align:center">
-      <div class="abrindo" style="padding:4px 0 0"><i>R$</i></div>
-      <h2 style="margin:10px 0 4px">Minhas Finanças</h2>
-      <p style="margin:0 0 6px;font-weight:600">🔒 Suas finanças são só suas</p>
-      <p class="mut">${Banco.pronto ? 'Entre com o seu e-mail. Você recebe um link: abra o link <b>neste mesmo aparelho</b>.' : 'Conectando com a nuvem…'}</p>
-      <form id="e-form" class="acoes" style="justify-content:center"${Banco.pronto ? '' : ' hidden'}>
-        <input id="e-email" type="email" autocomplete="email" required placeholder="seu@email.com" aria-label="E-mail"
-          style="height:44px;flex:1 1 220px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px">
-        <button class="bt forte" style="height:44px">Enviar link</button>
-      </form>
-      <p class="erro" id="e-msg" role="status" style="margin-top:10px"></p></div>`;
-    $('e-form').onsubmit = async e => {
-      e.preventDefault();
-      const msg = $('e-msg');
-      msg.style.color = ''; msg.textContent = 'Enviando…';
-      try { await Banco.entrar($('e-email').value.trim()); msg.style.color = 'var(--entra)'; msg.textContent = '✓ Link enviado! Abra o seu e-mail neste aparelho.'; }
-      catch (er) { msg.textContent = 'Não deu: ' + er.message; }
-    };
-  }
+  desenhar(main) { main.innerHTML = '<div class="abrindo"><i>R$</i><p>Entre para ver suas finanças</p></div>'; }
 };
 
 // Criar mais 12 meses das contas que se repetem (com desfazer)
@@ -107,6 +88,15 @@ Telas.ajustes = {
             <button class="bt peq" id="a-pdfs">${Pdfs.nomePasta() ? 'Trocar pasta' : '📁 Escolher pasta'}</button></div>` : ''}
           <p class="mut" style="font-size:13px;margin:10px 0 0">O Excel tem uma aba com todos os lançamentos. Dá para editar e importar de volta: a coluna “ID (não altere)” faz a importação atualizar em vez de duplicar; linhas sem ID viram lançamentos novos. O JSON guarda tudo (contas, cartões, metas…).</p>
         </section>
+        ${Banco.modo === 'nuvem' ? `<section class="caixa largo" data-sec="acesso">
+          <h3>🔒 Senha e PIN</h3>
+          <div class="acoes">
+            <button class="bt" id="a-travar">Travar agora</button>
+            <button class="bt" id="a-pin">Trocar o PIN</button>
+            <button class="bt" id="a-senha">Trocar a senha</button>
+          </div>
+          <p class="mut" style="font-size:13px;margin:8px 0 0">O PIN vale só neste aparelho e é pedido ao abrir o app ou ao voltar depois de 2 minutos fora. A senha é a mesma da Minha Estante e dos Jogos.</p>
+        </section>` : ''}
         <section class="caixa largo" data-sec="tema">
           <h3>🎨 Tema de cores</h3>
           <div class="seg" role="group" aria-label="Tema">
@@ -157,6 +147,7 @@ Telas.ajustes = {
     $('a-xlsx').onclick = () => Importar.exportarExcel().catch(e => U.toast('Erro: ' + e.message));
     $('a-json').onclick = () => Importar.exportarJSON();
     $('a-arq').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) Importar.arquivo(f); };
+    if ($('a-travar')) { $('a-travar').onclick = () => Acesso.travar(); $('a-pin').onclick = () => Acesso.trocarPin(); $('a-senha').onclick = () => Acesso.trocarSenha(); }
     if ($('a-sair')) $('a-sair').onclick = () => Banco.sair().catch(e => U.toast('Erro: ' + e.message));
     if ($('a-atualizar')) $('a-atualizar').onclick = () => Banco.atualizar().then(() => U.toast('Atualizado')).catch(e => U.toast('Erro: ' + e.message));
     $('a-versao').onclick = async () => {

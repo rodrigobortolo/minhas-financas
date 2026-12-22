@@ -42,7 +42,7 @@ const expirou = e => /jwt expired|invalid jwt|jwt.*expir|token.*expir|PGRST30[13
 async function renovar() {
   if (!db) return;
   const {error} = await db.auth.refreshSession();
-  if (error) throw new Error('a sua entrada na nuvem expirou: em Ajustes → Dados toque em Sair e entre de novo pelo link do e-mail');
+  if (error) throw new Error('a sua entrada na nuvem expirou: em Ajustes → Dados toque em Sair e entre de novo');
 }
 async function comSessao(tarefa) {
   try { return await tarefa(); }
@@ -115,15 +115,18 @@ const Banco = window.Banco = {
     try {
       await carregarLib();
       db = supabase.createClient(cfg.url, cfg.chave);
-      const {data} = await db.auth.getSession();
+      Acesso.ligar(db);      // a tela de abertura cuida de senha e PIN (js/acesso.js)
+      const {data, error} = await db.auth.getSession();
+      if (!data.session && error) throw error;      // sem internet para renovar: fica com a cópia deste aparelho
       this.usuario = data.session?.user?.email || null;
-      db.auth.onAuthStateChange((_ev, sessao) => {
+      db.auth.onAuthStateChange((ev, sessao) => {
+        if (!sessao && ev !== 'SIGNED_OUT') return;
         const antes = this.usuario;
         this.usuario = sessao?.user?.email || null;
         if (antes !== this.usuario) this.usuario ? this.atualizar().catch(() => {}) : this.esquecer();
       });
       if (this.usuario) await this.atualizar(); else this.esquecer();
-    } catch (e) { this.erro = 'Sem conexão com a nuvem: ' + traduzir(e).message; }
+    } catch (e) { this.erro = 'Sem conexão com a nuvem: ' + traduzir(e).message; Acesso.falhou(this.erro); }
     this.pronto = true;
     aoMudar();
   },
@@ -266,11 +269,6 @@ const Banco = window.Banco = {
     aoMudar();
   },
 
-  // Login por link no e-mail (sem senha)
-  async entrar(email) {
-    const {error} = await db.auth.signInWithOtp({email, options: {emailRedirectTo: location.origin + location.pathname}});
-    if (error) throw traduzir(error);
-  },
   async sair() { await db.auth.signOut(); this.esquecer(); }
 };
 }

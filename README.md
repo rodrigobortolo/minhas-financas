@@ -60,6 +60,7 @@ Na primeira vez o app cria as categorias padrão e a conta **Carteira**. Depois:
 index.html           estrutura e aparência (o CSS fica junto de cada parte da página)
 js/versao.js         número da versão, data e novidades
 js/config.js         endereço e chave pública da nuvem (Supabase), sem e-mail
+js/acesso.js         tela de abertura: e-mail e senha na primeira vez, depois PIN de 4 números (o mesmo arquivo nos três apps)
 js/util.js           dinheiro, datas, meses, fatura do cartão, aviso com Desfazer
 js/banco.js          onde os dados ficam: nuvem (Supabase) ou só no navegador
 js/calculos.js       saldos, resumo do mês, faturas, orçamento, metas, investimentos, parcelas, recorrentes
@@ -91,7 +92,7 @@ Os arquivos de `js/` são carregados **em ordem** (veja o fim do `index.html`): 
 nos anteriores.
 
 **Ao publicar uma versão nova:** aumente `numero` e `data` em `js/versao.js` (e escreva as novidades), troque o
-`?v=...` dos `<script>` no fim do `index.html` pelo mesmo número e o nome do cache em `sw.js` (`financas-v1.9`).
+`?v=...` dos `<script>` no fim do `index.html` pelo mesmo número e o nome do cache em `sw.js` (`financas-v1.22`).
 
 ### Como os dados são guardados
 
@@ -112,7 +113,15 @@ Diferente dos jogos, **ninguém vê nada sem entrar**, e cada conta só enxerga 
 3. **Authentication → URL Configuration → Redirect URLs** → **Add URL** →
    `https://rodrigobortolo.github.io/minhas-financas/`. Não mexa no *Site URL*.
 4. Em `js/config.js`, preencha `url` e `chave` (os mesmos da estante). **Não coloque e-mail nesse arquivo**: ele é público.
-5. Suba para o GitHub, abra o site, digite seu e-mail e abra o link que chega **no mesmo aparelho**.
+5. Suba para o GitHub, abra o site e entre com e-mail e senha (a mesma conta da Minha Estante). Depois crie o PIN.
+   Ainda não tem senha? Toque em **Esqueci a senha** e abra o link que chega no e-mail **no mesmo aparelho**.
+
+### Senha e PIN
+
+- O **PIN** (4 números) vale só no aparelho em que foi criado. É pedido ao abrir o app e ao voltar depois de 2 minutos fora.
+- 5 PINs errados, ou **Esqueci o PIN**: sai da conta naquele aparelho e pede a senha.
+- Os apps ficam no mesmo endereço (github.io): no mesmo navegador, a entrada e o PIN valem para os três.
+- O PIN protege contra quem pega o aparelho. Quem protege os dados na nuvem é a senha, com as regras do Supabase.
 
 Ao **Sair** (em Ajustes), a cópia guardada naquele aparelho é apagada.
 Sem a nuvem configurada, o app funciona igual, mas os dados ficam só no navegador onde foram feitos
