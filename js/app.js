@@ -150,6 +150,9 @@ addEventListener('keydown', e => {
 // Virou o dia com o app aberto (ou voltou de outro app): recalcula
 document.addEventListener('visibilitychange', () => { if (!document.hidden) Banco.acordar().then(preparar).then(() => App.desenhar()); });
 
+$('versao-topo').textContent = 'v' + VERSAO.numero;
+$('sair-topo').hidden = !window.NUVEM?.url;
+$('sair-topo').onclick = () => Acesso.menu();
 App.aplicarCompacto();
 App.aplicarTema();
 Pdfs.iniciar().then(() => { if (Pdfs.nomePasta() && App.aba === 'cartoes') App.desenhar(); });

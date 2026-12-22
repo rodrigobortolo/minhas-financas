@@ -148,7 +148,7 @@ Telas.ajustes = {
     $('a-json').onclick = () => Importar.exportarJSON();
     $('a-arq').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) Importar.arquivo(f); };
     if ($('a-travar')) { $('a-travar').onclick = () => Acesso.travar(); $('a-pin').onclick = () => Acesso.trocarPin(); $('a-senha').onclick = () => Acesso.trocarSenha(); }
-    if ($('a-sair')) $('a-sair').onclick = () => Banco.sair().catch(e => U.toast('Erro: ' + e.message));
+    if ($('a-sair')) $('a-sair').onclick = () => Acesso.menu();
     if ($('a-atualizar')) $('a-atualizar').onclick = () => Banco.atualizar().then(() => U.toast('Atualizado')).catch(e => U.toast('Erro: ' + e.message));
     $('a-versao').onclick = async () => {
       try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); } catch {}

@@ -62,12 +62,13 @@ header{background:var(--fundo-marca);color:#fff;position:relative}
 .topo-saldo b{font-size:20px}
 .instalar{height:34px;padding:0 12px;border:1px solid #fff6;border-radius:999px;background:none;color:#fff;font-weight:600;font-size:13px;cursor:pointer}
 .instalar:hover{background:#ffffff22}
+.versao-topo{font-size:12px;font-weight:600;color:var(--marca-sub);align-self:center;white-space:nowrap}
 @media(max-width:640px){.mesnav.sem-mes{display:none}.perfil-bt{margin-left:0;justify-self:start}.topo{padding:12px 14px}.logo{font-size:19px}.topo-saldo{display:none}.mesnav{order:3;width:100%;justify-content:space-between}.mesnav b{flex:1}}
 </style>
 <header>
   <div class="topo">
     <div class="logo-perfil">
-      <h1 class="logo"><i aria-hidden="true">R$</i>Minhas Finanças</h1>
+      <h1 class="logo"><i aria-hidden="true">R$</i>Minhas Finanças <small class="versao-topo" id="versao-topo" title="Versão do app"></small></h1>
       <button type="button" class="perfil-bt" id="perfil-bt" title="Trocar de perfil">📒 <span id="perfil-nome">—</span> ▾</button>
     </div>
     <div class="mesnav" id="mesnav" aria-label="Mês">
@@ -78,6 +79,7 @@ header{background:var(--fundo-marca);color:#fff;position:relative}
       <button type="button" class="hoje-bt escondido" id="mes-hoje">Hoje</button>
     </div>
     <div class="topo-saldo"><small>Saldo nas contas hoje</small><b class="n" id="topo-saldo">—</b></div>
+    <button class="instalar sair-topo" id="sair-topo" type="button" hidden title="Sair da conta, travar ou trocar o PIN">Sair</button>
     <button class="instalar" id="instalar" type="button" hidden>📲 Instalar app</button>
   </div>
 </header>
@@ -476,9 +478,9 @@ dialog.largo{width:min(860px,calc(100% - 20px))}
 <div id="dica" hidden></div>
 
 <!-- O ?v= é a versão do app (js/versao.js): ao mudar, o navegador baixa os arquivos novos -->
-<script src="js/versao.js?v=1.22"></script>
-<script src="js/config.js?v=1.22"></script>
-<script src="js/acesso.js?v=1.22"></script>
+<script src="js/versao.js?v=1.23"></script>
+<script src="js/config.js?v=1.23"></script>
+<script src="js/acesso.js?v=1.23"></script>
 <script>
 Acesso.iniciar({
   nome: 'Minhas Finanças',
@@ -488,27 +490,27 @@ Acesso.iniciar({
   avisar: t => U.toast(t)
 });
 </script>
-<script src="js/util.js?v=1.22"></script>
-<script src="js/banco.js?v=1.22"></script>
-<script src="js/calculos.js?v=1.22"></script>
-<script src="js/dialogo.js?v=1.22"></script>
-<script src="js/graficos.js?v=1.22"></script>
-<script src="js/inicio.js?v=1.22"></script>
-<script src="js/lancamentos.js?v=1.22"></script>
-<script src="js/cartoes.js?v=1.22"></script>
-<script src="js/orcamento.js?v=1.22"></script>
-<script src="js/metas.js?v=1.22"></script>
-<script src="js/carteira.js?v=1.22"></script>
-<script src="js/ajustes.js?v=1.22"></script>
-<script src="js/importar.js?v=1.22"></script>
-<script src="js/planilha.js?v=1.22"></script>
-<script src="js/perfis.js?v=1.22"></script>
-<script src="js/bancos.js?v=1.22"></script>
-<script src="js/faturas.js?v=1.22"></script>
-<script src="js/pdfs.js?v=1.22"></script>
-<script src="js/regras.js?v=1.22"></script>
-<script src="js/relatorios.js?v=1.22"></script>
-<script src="js/app.js?v=1.22"></script>
-<script src="js/instalar.js?v=1.22"></script>
+<script src="js/util.js?v=1.23"></script>
+<script src="js/banco.js?v=1.23"></script>
+<script src="js/calculos.js?v=1.23"></script>
+<script src="js/dialogo.js?v=1.23"></script>
+<script src="js/graficos.js?v=1.23"></script>
+<script src="js/inicio.js?v=1.23"></script>
+<script src="js/lancamentos.js?v=1.23"></script>
+<script src="js/cartoes.js?v=1.23"></script>
+<script src="js/orcamento.js?v=1.23"></script>
+<script src="js/metas.js?v=1.23"></script>
+<script src="js/carteira.js?v=1.23"></script>
+<script src="js/ajustes.js?v=1.23"></script>
+<script src="js/importar.js?v=1.23"></script>
+<script src="js/planilha.js?v=1.23"></script>
+<script src="js/perfis.js?v=1.23"></script>
+<script src="js/bancos.js?v=1.23"></script>
+<script src="js/faturas.js?v=1.23"></script>
+<script src="js/pdfs.js?v=1.23"></script>
+<script src="js/regras.js?v=1.23"></script>
+<script src="js/relatorios.js?v=1.23"></script>
+<script src="js/app.js?v=1.23"></script>
+<script src="js/instalar.js?v=1.23"></script>
 </body>
 </html>

@@ -269,6 +269,5 @@ const Banco = window.Banco = {
     aoMudar();
   },
 
-  async sair() { await db.auth.signOut(); this.esquecer(); }
 };
 }

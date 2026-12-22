@@ -92,7 +92,7 @@ Os arquivos de `js/` são carregados **em ordem** (veja o fim do `index.html`): 
 nos anteriores.
 
 **Ao publicar uma versão nova:** aumente `numero` e `data` em `js/versao.js` (e escreva as novidades), troque o
-`?v=...` dos `<script>` no fim do `index.html` pelo mesmo número e o nome do cache em `sw.js` (`financas-v1.22`).
+`?v=...` dos `<script>` no fim do `index.html` pelo mesmo número e o nome do cache em `sw.js` (`financas-v1.23`).
 
 ### Como os dados são guardados
 
@@ -121,6 +121,7 @@ Diferente dos jogos, **ninguém vê nada sem entrar**, e cada conta só enxerga 
 - O **PIN** (4 números) vale só no aparelho em que foi criado. É pedido ao abrir o app e ao voltar depois de 2 minutos fora.
 - 5 PINs errados, ou **Esqueci o PIN**: sai da conta naquele aparelho e pede a senha.
 - Os apps ficam no mesmo endereço (github.io): no mesmo navegador, a entrada e o PIN valem para os três.
+- **Sair** (no cabeçalho): sai da conta só neste aparelho. Também dá para só travar, trocar o PIN ou a senha.
 - O PIN protege contra quem pega o aparelho. Quem protege os dados na nuvem é a senha, com as regras do Supabase.
 
 Ao **Sair** (em Ajustes), a cópia guardada naquele aparelho é apagada.

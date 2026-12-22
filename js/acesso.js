@@ -10,11 +10,12 @@
 //
 // O PIN não é guardado, só um "embaralhado" dele (hash). Ele protege contra quem pega o aparelho aberto;
 // quem protege os dados na nuvem é a senha, com as regras do Supabase.
-{
+(() => {
 const VOLTA_MIN = 2, MAX_ERROS = 5;
 const K_PIN = 'acesso-pin', K_EMAIL = 'acesso-email';
-// Cópias da nuvem guardadas no navegador: somem quando o PIN é esquecido ou errado demais
-const COPIAS = ['financas-nuvem-cache'];
+// Cópias da nuvem guardadas no navegador: somem ao sair da conta (vale o começo do nome)
+const COPIAS = ['financas-nuvem-cache', 'spfc-nuvem-cache'];
+const tirarCopias = () => { try { for (const k of Object.keys(localStorage)) if (COPIAS.some(c => k.startsWith(c))) localStorage.removeItem(k); } catch {} };
 
 const el = id => document.getElementById('ac-' + id);
 const limpo = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -88,12 +89,32 @@ html.ac-travado body>:not(#acesso){visibility:hidden!important}
 #acesso .ac-teclas button:active{background:var(--ac2);color:#062b40}
 #acesso .ac-teclas [data-t=apagar]{grid-column:3}
 #acesso .ac-teclas [data-t="0"]{grid-column:2}
+#ac-menu{width:min(360px,calc(100% - 24px));max-height:calc(100% - 24px);margin:auto;padding:22px;border:0;border-radius:20px;background:light-dark(#fff,#10202b);color:light-dark(#0c2a3e,#eaf4fa);font:16px/1.45 Manrope,system-ui,sans-serif;box-shadow:0 20px 60px #0006}
+#ac-menu::backdrop{background:#0009}
+#ac-menu h2{margin:0;font:800 21px/1.2 Manrope,system-ui,sans-serif;display:block}
+#ac-menu p{margin:4px 0 14px;font-size:14px;color:light-dark(#4a6272,#a9bfcc);overflow-wrap:anywhere}
+#ac-menu div{display:grid;gap:8px}
+#ac-menu button{height:46px;border:1.5px solid light-dark(#c3d5df,#34505f);border-radius:12px;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+#ac-menu button:hover{background:light-dark(#eaf5fb,#1b323f)}
+#ac-menu button.ac-sair{border-color:#0670b8;background:#0670b8;color:#fff}
+#ac-menu button.ac-sair:hover{background:#05589a}
 @media(max-height:640px){#acesso .ac-cx{padding:16px 20px 12px}#acesso .ac-logo{width:44px;height:44px;border-radius:13px;font-size:18px;margin-bottom:6px}#acesso .ac-pontos{margin-top:12px}#acesso .ac-teclas{gap:8px 18px}#acesso .ac-teclas button{height:50px}}
 `;
 
+let comEstilo = false;
+function estilo() { if (!comEstilo) document.head.appendChild(Object.assign(document.createElement('style'), {textContent: CSS})); comEstilo = true; }
+
+// Uma janela do app que tente abrir com a tela travada espera: aberta por cima, ela bloquearia o PIN
+const esperando = new Set();
+const abrirJanela = HTMLDialogElement.prototype.showModal;
+HTMLDialogElement.prototype.showModal = function () {
+  if (travado && this !== dlg) { esperando.add(this); return; }
+  return abrirJanela.call(this);
+};
+
 function montar() {
   if (dlg) return;
-  document.head.appendChild(Object.assign(document.createElement('style'), {textContent: CSS}));
+  estilo();
   dlg = Object.assign(document.createElement('dialog'), {id: 'acesso'});
   dlg.setAttribute('aria-label', 'Entrar em ' + op.nome);
   for (const [k, v] of Object.entries(op.cores || {})) dlg.style.setProperty('--' + k, v);
@@ -122,6 +143,8 @@ function liberar() {
   document.documentElement.classList.remove('ac-travado');
   if (dlg?.open) dlg.close();
   if (dlg) dlg.innerHTML = '';
+  for (const d of esperando) if (!d.open && d.isConnected) d.showModal();
+  esperando.clear();
 }
 
 function traduzir(e) {
@@ -213,7 +236,8 @@ function telaTeclas(nome, texto, completar, link) {
     <div class="ac-pontos" id="ac-pontos" role="img" aria-label="0 de 4 números digitados"><i></i><i></i><i></i><i></i></div>
     <p class="ac-msg" id="ac-msg" role="alert"></p>
     <div class="ac-teclas">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `<button type="button" data-t="${n}">${n}</button>`).join('')}<button type="button" data-t="apagar" aria-label="Apagar o último número">⌫</button></div>
-    ${link ? `<button type="button" class="ac-link" id="ac-link">${limpo(link[0])}</button>` : ''}`);
+    ${link ? `<button type="button" class="ac-link" id="ac-link">${limpo(link[0])}</button>` : ''}${nome === 'pin' && !link?.[2] ? '<button type="button" class="ac-link" id="ac-sair">Sair da conta</button>' : ''}`);
+  if (el('sair')) el('sair').onclick = () => sairDaConta();
   dlg.querySelectorAll('[data-t]').forEach(b => b.onclick = () => tecla(b.dataset.t));
   if (link) el('link').onclick = link[1];
   const cx = dlg.querySelector('.ac-cx'); cx.tabIndex = -1; cx.focus();      // sem tecla marcada: Enter não digita nada
@@ -256,7 +280,7 @@ function telaPin(certo = liberar, cancelar) {
     const faltam = MAX_ERROS - g.erros;
     if (faltam <= 0) return esquecer(`PIN errado ${MAX_ERROS} vezes. Entre com a sua senha.`);
     recusar(faltam === 1 ? 'PIN errado. Falta 1 tentativa.' : `PIN errado. Faltam ${faltam} tentativas.`);
-  }, cancelar ? ['Cancelar', liberar] : ['Esqueci o PIN', () => esquecer('Entre com a senha para criar outro PIN.')]);
+  }, cancelar ? ['Cancelar', liberar, true] : ['Esqueci o PIN', () => esquecer('Entre com a senha para criar outro PIN.')]);
 }
 
 function telaCriarPin(usuario, cancelar) {
@@ -273,11 +297,14 @@ function telaCriarPin(usuario, cancelar) {
 }
 
 // Esqueceu o PIN ou errou demais: sai da conta neste aparelho (os dados na nuvem ficam)
-async function esquecer(aviso) {
+function esquecer(aviso) { tirar(K_PIN); return sairDaConta(aviso); }
+
+// Sair: só neste aparelho. O PIN continua valendo para quando a mesma conta entrar de novo com a senha
+async function sairDaConta(aviso = '') {
   telaEspera('Saindo…');
-  tirar(K_PIN);
+  try { await Promise.race([op.antesDeSair?.(), new Promise(ok => setTimeout(ok, 4000))]); } catch {}
   try { await Promise.race([db?.auth.signOut({scope: 'local'}), new Promise(ok => setTimeout(ok, 3000))]); } catch {}
-  tirar(chaveSessao()); COPIAS.forEach(tirar);
+  tirar(chaveSessao()); tirarCopias();
   try { sessionStorage.setItem('acesso-aviso', aviso); } catch {}
   location.reload();      // recomeça do zero: nada dos dados fica na memória
 }
@@ -336,8 +363,26 @@ const Acesso = window.Acesso = {
   // Não deu para conectar com a nuvem
   falhou(texto) { if (travado && tela === 'espera') telaFalha(texto); },
 
+  sair: () => sairDaConta(),
+
+  // Janela da conta, aberta pelo botão Sair no cabeçalho dos três apps
+  menu() {
+    estilo();
+    const d = Object.assign(document.createElement('dialog'), {id: 'ac-menu'});
+    d.setAttribute('aria-label', 'Conta');
+    d.innerHTML = `<h2>Sair ou travar</h2><p>Conectado como ${limpo(ler(K_EMAIL) || '')}</p><div>
+      <button type="button" class="ac-sair" data-m="sair">Sair da conta</button>
+      <button type="button" data-m="travar">Só travar (volta com o PIN)</button>
+      <button type="button" data-m="trocarPin">Trocar o PIN</button>
+      <button type="button" data-m="trocarSenha">Trocar a senha</button>
+      <button type="button" data-m="">Cancelar</button></div>`;
+    d.onclick = e => { const b = e.target.closest('[data-m]'); if (!b && e.target !== d) return; d.close(); if (b?.dataset.m) Acesso[b.dataset.m](); };
+    d.onclose = () => d.remove();
+    document.body.appendChild(d); d.showModal();
+  },
+
   travar() { if (lerPin()) telaPin(); },
   trocarPin() { const g = lerPin(); if (g) telaPin(() => telaCriarPin(g.usuario, true), true); },
   trocarSenha() { if (lerPin()) telaPin(() => telaSenhaNova(() => { liberar(); op.avisar?.('Senha trocada'); }, true), true); }
 };
-}
+})();
