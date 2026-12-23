@@ -336,7 +336,7 @@ K.html = function () {
   const clProv = CLASSES.filter(cl => todosProv.some(m => m.classe === cl));
   const somaAno = (ano, cl) => U.cent(todosProv.filter(m => m.data.startsWith(ano) && (!cl || m.classe === cl)).reduce((t, m) => t + m.val, 0));
 
-  return `<h2 class="tit" style="margin-top:28px">Carteira na B3 ${botao}</h2>
+  return `<h2 class="tit" style="margin-top:28px">Carteira na B3 <span class="acoes">${c.temPos ? '<button type="button" class="bt" id="b3-aporte">💰 Tenho um valor para investir</button>' : ''}${botao}</span></h2>
     <div class="kpis">
       <div class="kpi"><small>Vale hoje</small><b class="n">${c.temPos ? U.dinheiro(valorHoje) : '—'}</b><span>${c.temPos ? 'posição de ' + U.dataBR(c.posData) : 'importe a Posição da B3'}</span></div>
       <div class="kpi"><small>Proventos em 12 meses</small><b class="n">${U.dinheiro(prov12)}</b><span>média de ${U.dinheiro(prov12 / 12)} por mês</span></div>
@@ -381,6 +381,7 @@ K.ligar = function (main) {
     try { await K.importar([...arq.files]); } catch (e) { U.toast('Não consegui importar: ' + e.message); }
     App.desenhar();
   };
+  if ($('b3-aporte')) $('b3-aporte').onclick = () => Aporte.abrir();
   main.querySelectorAll('[data-cord]').forEach(b => b.onclick = () => {
     const [oc, od] = (U.pref('carteira-ordem') || 'valor:desc').split(':'), k = b.dataset.cord;
     U.pref('carteira-ordem', `${k}:${oc === k ? (od === 'asc' ? 'desc' : 'asc') : (k === 'cod' ? 'asc' : 'desc')}`); App.desenhar();

@@ -455,6 +455,30 @@ dialog .valor-grande{font-size:26px!important;font-weight:800!important;height:5
 .previa select{height:34px!important;font-size:14px}
 .previa .tabela td:nth-child(3),.previa .tabela th:nth-child(3){text-align:left;white-space:normal}
 dialog.largo{width:min(860px,calc(100% - 20px))}
+/* Tenho um valor para investir (js/aporte.js) */
+.ap-h{margin:18px 0 6px;font-size:16px}
+.ap-valor{max-width:320px;font-size:15px!important;color:var(--ink)!important}
+.ap-valor input{font-size:20px;font-weight:700!important}
+.ap-tab td{vertical-align:middle}
+.ap-pct{display:inline-flex;align-items:center;gap:4px}
+dialog .ap-pct input:not([type=checkbox]){width:66px;height:36px;text-align:right}
+.ap-cl{border:1px solid var(--line);border-radius:12px;margin-top:8px;padding:0 12px}
+.ap-cl[open]{padding-bottom:12px}
+.ap-cl summary{cursor:pointer;padding:10px 0;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px}
+.ap-cl summary::before{content:'▸';color:var(--mut)}.ap-cl[open] summary::before{content:'▾'}
+.ap-cl summary b{flex:1}
+.ap-lin{display:grid;grid-template-columns:minmax(100px,1fr) 80px 100px minmax(150px,1fr) auto;gap:8px;align-items:end;padding:8px 0;border-top:1px solid var(--line)}
+.ap-lin .check{align-self:center}
+.ap-lin input:not([type=checkbox]){height:36px!important}
+.ap-res{align-self:center;text-align:right;display:grid;font-size:14px}
+.ap-res small{font-size:12px}
+.ap-reais{max-width:260px}
+.ap-novo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:8px;align-items:end}
+.ap-novo .bt{height:44px}
+.ap-fim{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:12px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 -4px 14px #0002}
+.ap-fim small{display:block;font-size:12px;color:var(--mut)}
+@media(max-width:640px){.ap-lin{grid-template-columns:minmax(0,1fr) 70px 90px}.ap-lin .ap-res{grid-column:1/-1;display:flex;justify-content:space-between}.ap-lin .ap-res:empty{display:none}
+  .ap-lin>.bt{grid-column:3}.ap-novo{grid-template-columns:1fr 1fr}.ap-tab{font-size:12px}.ap-tab.tabela th,.ap-tab.tabela td{padding-inline:2px}dialog .ap-pct input:not([type=checkbox]){width:46px;padding:0 6px}.ap-fim{gap:4px 16px}.ap-fim b{font-size:14px}}
 @media(max-width:560px){.tipo-seg button{font-size:14px}.campos{grid-template-columns:minmax(0,1fr)}dialog{width:100%;max-height:100%;border-radius:16px 16px 0 0;margin-bottom:0}}
 </style>
 <dialog id="dlg">
@@ -503,9 +527,9 @@ dialog.largo{width:min(860px,calc(100% - 20px))}
 <div id="dica" hidden></div>
 
 <!-- O ?v= é a versão do app (js/versao.js): ao mudar, o navegador baixa os arquivos novos -->
-<script src="js/versao.js?v=1.26"></script>
-<script src="js/config.js?v=1.26"></script>
-<script src="js/acesso.js?v=1.26"></script>
+<script src="js/versao.js?v=1.27"></script>
+<script src="js/config.js?v=1.27"></script>
+<script src="js/acesso.js?v=1.27"></script>
 <script>
 Acesso.iniciar({
   nome: 'Minhas Finanças',
@@ -515,27 +539,28 @@ Acesso.iniciar({
   avisar: t => U.toast(t)
 });
 </script>
-<script src="js/util.js?v=1.26"></script>
-<script src="js/banco.js?v=1.26"></script>
-<script src="js/calculos.js?v=1.26"></script>
-<script src="js/dialogo.js?v=1.26"></script>
-<script src="js/graficos.js?v=1.26"></script>
-<script src="js/inicio.js?v=1.26"></script>
-<script src="js/lancamentos.js?v=1.26"></script>
-<script src="js/cartoes.js?v=1.26"></script>
-<script src="js/orcamento.js?v=1.26"></script>
-<script src="js/metas.js?v=1.26"></script>
-<script src="js/carteira.js?v=1.26"></script>
-<script src="js/ajustes.js?v=1.26"></script>
-<script src="js/importar.js?v=1.26"></script>
-<script src="js/planilha.js?v=1.26"></script>
-<script src="js/perfis.js?v=1.26"></script>
-<script src="js/bancos.js?v=1.26"></script>
-<script src="js/faturas.js?v=1.26"></script>
-<script src="js/pdfs.js?v=1.26"></script>
-<script src="js/regras.js?v=1.26"></script>
-<script src="js/relatorios.js?v=1.26"></script>
-<script src="js/app.js?v=1.26"></script>
-<script src="js/instalar.js?v=1.26"></script>
+<script src="js/util.js?v=1.27"></script>
+<script src="js/banco.js?v=1.27"></script>
+<script src="js/calculos.js?v=1.27"></script>
+<script src="js/dialogo.js?v=1.27"></script>
+<script src="js/graficos.js?v=1.27"></script>
+<script src="js/inicio.js?v=1.27"></script>
+<script src="js/lancamentos.js?v=1.27"></script>
+<script src="js/cartoes.js?v=1.27"></script>
+<script src="js/orcamento.js?v=1.27"></script>
+<script src="js/metas.js?v=1.27"></script>
+<script src="js/carteira.js?v=1.27"></script>
+<script src="js/aporte.js?v=1.27"></script>
+<script src="js/ajustes.js?v=1.27"></script>
+<script src="js/importar.js?v=1.27"></script>
+<script src="js/planilha.js?v=1.27"></script>
+<script src="js/perfis.js?v=1.27"></script>
+<script src="js/bancos.js?v=1.27"></script>
+<script src="js/faturas.js?v=1.27"></script>
+<script src="js/pdfs.js?v=1.27"></script>
+<script src="js/regras.js?v=1.27"></script>
+<script src="js/relatorios.js?v=1.27"></script>
+<script src="js/app.js?v=1.27"></script>
+<script src="js/instalar.js?v=1.27"></script>
 </body>
 </html>

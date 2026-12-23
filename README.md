@@ -38,6 +38,7 @@ Na primeira vez o app cria as categorias padrão e a conta **Carteira**. Depois:
 - **Carteira na B3** (em Metas): importe a Movimentação e a Posição baixadas de investidor.b3.com.br. Toque num ativo para ver
   **Compras** (cada compra comparada com o preço de hoje) e **E se…** (se a cota for a tal preço, se comprar mais cotas; nada é gravado).
   Cada Posição importada fica guardada, para comparar depois.
+  **💰 Tenho um valor para investir**: escreva o valor e as suas metas por classe; o app calcula quanto falta em cada uma e você escolhe os ativos.
 - **Metas**: "Viagem, R$ 6.000 até julho": mostra quanto guardar por mês. Investimentos ligados à meta contam nela.
 - **Investimentos**: aplicar, resgatar (pode tirar ou pôr numa conta) e **↻ Saldo** com o valor que o banco mostra.
   A diferença entre o saldo e o que foi aplicado é o rendimento.
@@ -82,6 +83,8 @@ js/bancos.js         extratos do Inter (CSV) e do Nubank (OFX/CSV) em lote, com 
 js/faturas.js        faturas do cartão em PDF (Nubank e Inter, com senha): lê as compras e confere com o total
 js/regras.js         nome legível dos lançamentos e regras "quando o banco escrever X, mostre Y"
 js/relatorios.js     aba Relatórios (período, ano a ano, categorias × período anterior, onde mais gastou, proventos)
+js/carteira.js       Carteira na B3 (importar, preço médio, compras, simulador)
+js/aporte.js         calculadora "Tenho um valor para investir" (metas por classe e divisão manual)
 js/app.js            troca de abas e de mês, atalhos, começo de tudo
 js/instalar.js       app para celular: botão "📲 Instalar app" e registro do service worker
 js/vendor/           bibliotecas do Excel (SheetJS) e do PDF (pdf.js 3.11), carregadas só quando precisa
