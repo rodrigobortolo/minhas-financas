@@ -6,6 +6,7 @@
 //     → cada linha vira um item {tipo: 'b3mov', data, cod, nome, mov, entra, qtd, preco, valor, inst}
 //   Posição: o que você tem hoje e quanto vale
 //     → cada ativo vira um item {tipo: 'b3pos', chave, cod, nome, classe, qtd, preco, valor, data}
+//     → e uma foto dela fica guardada em {tipo: 'b3hist', data, total, ativos: {cod: [qtd, preco, valor]}}, para comparar depois
 // Importar de novo não duplica: o id de cada linha é tirado do conteúdo dela.
 // Isto não mexe nas contas nem nos lançamentos (o extrato do banco continua mostrando o dinheiro indo e voltando).
 {
@@ -106,6 +107,10 @@ function lerPosicao(lista, data) {
   return Object.values(porChave);
 }
 
+const idFoto = data => `b3h-${Banco.perfil}-${data}`;
+const foto = (pos, data) => ({id: idFoto(data), tipo: 'b3hist', data, total: U.cent(pos.reduce((t, p) => t + p.valor, 0)),
+  ativos: Object.fromEntries(pos.map(p => [p.chave, [p.qtd, p.preco, p.valor]]))});
+
 // Importa uma ou mais planilhas da B3 (Movimentação e/ou Posição)
 K.importar = async function (arquivos) {
   await Importar.carregarXLSX();
@@ -127,38 +132,83 @@ K.importar = async function (arquivos) {
   const pos = lerPosicao(posAbas, dataPos);
   if (!movs.length && !pos.length) throw new Error('não achei Movimentação nem Posição da B3 nestes arquivos');
   const gravar = [], apagar = [], antes = [];
-  let novos = 0;
+  let novos = 0, antiga = false;
   for (const x of movs) { const e = Banco.pegar(x.id); if (e) antes.push(U.copia(e)); else novos++; gravar.push(x); }
   if (pos.length) {
     // A posição nova substitui a antiga inteira (o que sumiu foi vendido ou venceu)
     const ids = new Set(pos.map(p => p.id));
-    for (const p of Banco.de('b3pos')) { antes.push(U.copia(p)); if (!ids.has(p.id)) apagar.push(p.id); }
-    gravar.push(...pos);
+    const velha = Banco.de('b3pos'), dataVelha = velha[0]?.data || '';
+    // Guarda uma foto de cada posição (a que já estava aqui também, se ainda não tinha)
+    for (const f of [velha.length && !Banco.pegar(idFoto(dataVelha)) ? foto(velha, dataVelha) : null, foto(pos, dataPos)]) {
+      if (!f || gravar.some(x => x.id === f.id)) continue;
+      const e = Banco.pegar(f.id); if (e) antes.push(U.copia(e));
+      gravar.push(f);
+    }
+    // Arquivo mais antigo que a posição de agora: entra só no histórico
+    antiga = dataPos < dataVelha;
+    if (!antiga) {
+      for (const p of velha) { antes.push(U.copia(p)); if (!ids.has(p.id)) apagar.push(p.id); }
+      gravar.push(...pos);
+    }
   }
   await Banco.salvar(gravar);
   if (apagar.length) await Banco.apagar(apagar);
   const partes = [];
   if (movs.length) partes.push(`${novos} movimentos novos${movs.length - novos ? ` (${movs.length - novos} já estavam aqui)` : ''}`);
-  if (pos.length) partes.push(`posição de ${U.dataBR(dataPos)} com ${pos.length} ativos`);
+  if (pos.length) partes.push(`posição de ${U.dataBR(dataPos)} com ${pos.length} ativos${antiga ? ' (mais antiga que a atual: só no histórico)' : ''}`);
   if (ignorados) partes.push(`${ignorados} arquivo(s) sem dados da B3`);
   const novosIds = gravar.filter(x => !antes.some(a => a.id === x.id)).map(x => x.id);
   U.toast('B3: ' + partes.join(', '), async () => { await Banco.apagar(novosIds); await Banco.salvar(antes); });
 };
 
 // ---------- As contas ----------
+// Trocas de código: o ativo mudou de nome (CVBI11 → PCIP11) ou o fundo foi incorporado por outro (BCFF11 → BTHF11).
+// Na planilha, o código novo aparece pela primeira vez numa linha "Atualização". O antigo é o que:
+//   tem "Atualização" no mesmo dia e "Resgate" logo depois (incorporado), ou
+//   para de ter compras e vendas nesse dia com a mesma quantidade de cotas (só mudou o nome).
+// Devolve Map(id da linha → {de, volta}), com volta = dinheiro que o fundo antigo ainda devolveu.
+function acharTrocas(movs) {
+  const trocas = new Map(), porCod = {}, usados = new Set();
+  for (const m of movs) (porCod[m.cod] ||= []).push(m);
+  const tem = (ms, d) => ms.filter(m => m.data <= d).reduce((q, m) => { const mv = s(m.mov);
+    return COMPRA.includes(mv) && m.entra || MAIS_COTAS.includes(mv) && m.entra ? q + m.qtd : (VENDA.includes(mv) || MENOS_COTAS.includes(mv)) && !m.entra ? q - m.qtd : q; }, 0);
+  for (const m of movs) {
+    if (s(m.mov) !== 'atualizacao' || !m.entra || porCod[m.cod][0] !== m || classeDe(m.cod, m.nome) === 'Renda fixa') continue;
+    const outros = Object.keys(porCod).filter(c => c !== m.cod && !usados.has(c) && porCod[c][0].data < m.data && /^[A-Z]{4}\d{1,2}$/.test(c));
+    const resgate = c => porCod[c].find(x => s(x.mov) === 'resgate' && x.entra && x.data >= m.data && U.diasEntre(m.data, x.data) <= 30);
+    let de = outros.find(c => resgate(c) && porCod[c].some(x => x.data === m.data && s(x.mov) === 'atualizacao'));
+    const volta = de ? +resgate(de).valor || 0 : 0;
+    if (!de) {
+      const iguais = outros.filter(c => Math.abs(tem(porCod[c], m.data) - m.qtd) < .001 && m.qtd > 0 && !porCod[c].some(x => x.data > m.data && !PROVENTO[s(x.mov)] && !ehDireito(s(x.mov))));
+      const mesmoNome = iguais.filter(c => porCod[c].some(x => s(x.nome) === s(m.nome)));
+      // Sem o nome igual, só aceita se o começo ou o fim do nome combinar (evita juntar dois ativos que só têm as mesmas cotas)
+      const parecido = iguais.filter(c => palavras(porCod[c].at(-1).nome).filter(p => palavras(m.nome).includes(p)).length >= 2);
+      de = mesmoNome[0] || (parecido.length === 1 ? parecido[0] : null);
+    }
+    if (de) { usados.add(de); trocas.set(m.id, {de, volta}); }
+  }
+  return trocas;
+}
+const palavras = n => s(n).split(/[^a-z0-9]+/).filter(p => p.length > 3 && !/^(fundo|imob\w*|inv\w*|resp\w*|ltda|real|estate|renda|brasil|banco)$/.test(p));
+
 // Junta movimentos e posição por ativo
 K.calcular = function () {
   const movs = Banco.de('b3mov').filter(m => !ehDireito(s(m.mov))).sort((a, b) => a.data < b.data ? -1 : a.data > b.data ? 1 : 0);
   const pos = Banco.de('b3pos');
   const ativos = {};
+  const trocas = acharTrocas(movs);
   const pegar = (k, nome) => ativos[k] ||= {chave: k, cod: k, nome, classe: classeDe(k, k + ' - ' + nome), qtd: 0, qtdComprada: 0, comprado: 0, vendido: 0, voltou: 0,
     proventos: 0, porTipo: {}, ultimoProv: null, valor: null, preco: 0, temPos: false, movs: [], insts: new Set(),
-    custo: 0, qtdCusto: 0, realizado: 0, vendeuSemCusto: false};
+    custo: 0, qtdCusto: 0, realizado: 0, vendeuSemCusto: false, eventos: [], fatores: []};
   // Preço médio do jeito da Receita: compra soma custo e cotas; venda tira cotas pelo preço médio (o preço médio não muda);
   // desdobro e bonificação só aumentam as cotas. A diferença na venda é o resultado realizado.
   const pm = a => a.qtdCusto > 0 ? a.custo / a.qtdCusto : 0;
   const baixa = (a, q) => { const c = Math.min(q, Math.max(0, a.qtdCusto)) * pm(a); if (q > a.qtdCusto + .001) a.vendeuSemCusto = true;
-    a.custo = Math.max(0, a.custo - c); a.qtdCusto = Math.max(0, a.qtdCusto - q); return c; };
+    a.custo = Math.max(0, a.custo - c); a.qtdCusto = Math.max(0, a.qtdCusto - q);
+    if (a.qtdCusto < .001) for (const e of a.eventos) if (e.tipo === 'compra') e.saiu = true;      // vendeu tudo: as compras de antes não contam mais
+    return c; };
+  // Desdobro, bonificação e troca: as compras de antes passam a valer pelas cotas de hoje (10 cotas de R$ 100 → 100 de R$ 10)
+  const multiplicar = (a, f, data) => { a.fatores.push({data, f}); for (const e of a.eventos) if (e.tipo === 'compra' && !e.saiu) e.cotas *= f; };
   for (const m of movs) {
     const a = pegar(m.cod, m.nome), mv = s(m.mov), v = +m.valor || 0;
     a.movs.push(m); if (m.inst) a.insts.add(m.inst);
@@ -169,11 +219,26 @@ K.calcular = function () {
       continue;
     }
     const rf = a.classe === 'Renda fixa';
-    if (m.entra && COMPRA.includes(mv)) { a.comprado += v; if (!rf) { a.qtd += m.qtd; a.qtdComprada += m.qtd; a.custo += v; a.qtdCusto += m.qtd; } }
-    else if (!m.entra && VENDA.includes(mv)) { a.vendido += v; if (!rf) { a.qtd -= m.qtd; a.realizado += v - baixa(a, m.qtd); } }
+    const anotar = (tipo, x = {}) => { if (!rf) a.eventos.push({tipo, data: m.data, qtd: m.qtd, cotas: m.qtd, valor: v, cod: m.cod, ...x}); };
+    const troca = trocas.get(m.id);
+    if (troca && ativos[troca.de]?.qtdCusto > 0) {
+      // O custo e as compras do código antigo continuam no novo
+      const o = ativos[troca.de], f = m.qtd / o.qtdCusto, custo = Math.max(0, o.custo - troca.volta);
+      a.eventos.push(...o.eventos.map(e => ({...e})));
+      a.fatores.push(...o.fatores); multiplicar(a, f, m.data);
+      anotar('troca', {de: o.cod, valor: custo});
+      a.qtd += m.qtd; a.qtdCusto += m.qtd; a.custo += custo; a.comprado += custo; a.qtdComprada += m.qtd; a.veioDe = o.cod;
+      o.eventos.push({tipo: 'virou', data: m.data, qtd: o.qtdCusto, valor: 0, cod: a.cod});
+      for (const e of o.eventos) e.saiu = true;
+      o.custo = 0; o.qtdCusto = 0; o.qtd = 0; o.incorporado = {data: m.data, custo}; o.incorporadoEm = a.cod; o.trocou = true;
+      continue;
+    }
+    if (m.entra && COMPRA.includes(mv)) { a.comprado += v; if (!rf) { a.qtd += m.qtd; a.qtdComprada += m.qtd; a.custo += v; a.qtdCusto += m.qtd; anotar('compra'); } }
+    else if (!m.entra && VENDA.includes(mv)) { a.vendido += v; if (!rf) { a.qtd -= m.qtd; const r = v - baixa(a, m.qtd); a.realizado += r; anotar('venda', {resultado: U.cent(r)}); } }
     else if (VOLTOU.includes(mv) && m.entra) {
       a.voltou += v;
-      if (mv === 'restituicao de capital' && !rf) a.custo = Math.max(0, a.custo - v);          // devolve parte do que pagou
+      if (mv === 'restituicao de capital' && !rf) { a.custo = Math.max(0, a.custo - v); anotar('devolveu'); }          // devolve parte do que pagou
+      else if (mv === 'resgate' && a.trocou) { /* já descontado do custo que foi para o código novo: não conta de novo */ }
       else if (mv === 'resgate' && !rf) {
         // Fundo encerrado. Se voltou bem menos que o custo, o fundo foi incorporado por outro (ex.: RBRF11 → RBRX11):
         // não é perda; o custo passa para o fundo novo (acertado depois de ler a posição)
@@ -182,8 +247,8 @@ K.calcular = function () {
       }
       else if (!rf) a.realizado += v;                                                              // leilão das frações
     }
-    else if (MAIS_COTAS.includes(mv) && m.entra) { a.qtd += m.qtd; if (!rf) a.qtdCusto += m.qtd; }
-    else if (MENOS_COTAS.includes(mv) && !m.entra) { a.qtd -= m.qtd; if (!rf) a.realizado -= baixa(a, m.qtd); }
+    else if (MAIS_COTAS.includes(mv) && m.entra) { a.qtd += m.qtd; if (!rf) { if (a.qtdCusto > 0) multiplicar(a, (a.qtdCusto + m.qtd) / a.qtdCusto, m.data); a.qtdCusto += m.qtd; anotar(mv === 'desdobro' ? 'desdobro' : 'bonus'); } }
+    else if (MENOS_COTAS.includes(mv) && !m.entra) { a.qtd -= m.qtd; if (!rf) { a.realizado -= baixa(a, m.qtd); a.tirouFracao = true; } }
   }
   for (const p of pos) {
     const a = pegar(p.chave, p.nome);
@@ -191,7 +256,7 @@ K.calcular = function () {
   }
   const temPos = pos.length > 0;
   // Fundo incorporado: o custo vai para o ativo que apareceu na carteira sem compra perto da mesma data
-  for (const a of Object.values(ativos).filter(x => x.incorporado)) {
+  for (const a of Object.values(ativos).filter(x => x.incorporado && !x.trocou)) {
     const d = a.incorporado.data;
     const alvo = Object.values(ativos).filter(x => x !== a && x.classe === a.classe && x.qtd > x.qtdCusto + .01 && x.movs.length
         && Math.abs(U.diasEntre(x.movs[0].data, d)) <= 120)
@@ -211,6 +276,11 @@ K.calcular = function () {
     a.realizado = U.cent(a.realizado);
     const umAno = U.somarMesData(U.hoje(), -12);
     a.prov12 = U.cent(a.movs.filter(m => PROVENTO[s(m.mov)] && m.data > umAno).reduce((t, m) => t + (m.entra ? +m.valor : -m.valor), 0));
+    // Proventos de uma cota em 12 meses, já no tamanho da cota de hoje (o mesmo pagamento em duas corretoras conta uma vez)
+    const vistos = new Map();
+    a.provCota12 = a.movs.filter(m => PROVENTO[s(m.mov)] && m.entra && m.data > umAno && m.qtd > 0).reduce((t, m) => {
+      const k = [m.data, m.mov, m.preco].join('|'); if (!vistos.has(k)) vistos.set(k, m.inst); if (vistos.get(k) !== m.inst) return t;
+      return t + m.valor / m.qtd / a.fatores.filter(f => f.data >= m.data).reduce((p, f) => p * f.f, 1); }, 0);
     if (a.pagou && a.valor != null) { a.ganho = U.cent(a.valor - a.pagou); a.ganhoPct = a.ganho / a.pagou; }
     // Retorno total: o que ganhou ou perdeu no preço + proventos (+ o que já realizou vendendo uma parte)
     a.retorno = U.cent((a.ganho || 0) + a.proventos + a.realizado);
@@ -286,7 +356,7 @@ K.html = function () {
         <td class="n">${a.precoMedio ? (a.custoParcial ? '≈ ' : '') + U.dinheiro(a.precoMedio) : '<span class="mut">—</span>'}</td>
         <td class="n">${a.pagou != null ? (a.custoParcial ? '≈ ' : '') + U.dinheiro(a.pagou) : '<span class="mut">—</span>'}</td>
         <td class="n"><b>${a.valor != null ? U.dinheiro(a.valor) : '<span class="mut">—</span>'}</b></td>
-        <td class="n ${cor(a.ativo ? a.ganho : a.realizado)}">${a.ativo ? (a.ganho != null ? `${din(a.ganho)}<br><small>${pct(a.ganhoPct)}</small>` : '<span class="mut">—</span>') : (a.incorporado ? `<small class="mut">incorporado${a.incorporadoEm ? ' em ' + esc(a.incorporadoEm) : ''}</small>` : a.comprado ? `${din(a.realizado)}<br><small>na venda</small>` : '<span class="mut">—</span>')}</td>
+        <td class="n ${cor(a.ativo ? a.ganho : a.realizado)}">${a.ativo ? (a.ganho != null ? `${din(a.ganho)}<br><small>${pct(a.ganhoPct)}</small>` : '<span class="mut">—</span>') : (a.incorporado ? `<small class="mut">${a.incorporadoEm ? 'virou ' + esc(a.incorporadoEm) : 'incorporado'}</small>` : a.comprado ? `${din(a.realizado)}<br><small>na venda</small>` : '<span class="mut">—</span>')}</td>
         <td class="n entra">${a.proventos ? U.dinheiro(a.proventos) : '<span class="mut">—</span>'}</td>
         <td class="n ${cor(a.retorno)}"><b>${a.base ? din(a.retorno) : '<span class="mut">—</span>'}</b>${a.retornoPct != null && a.base ? `<br><small>${pct(a.retornoPct)}</small>` : ''}</td>
         <td class="n">${a.yoc != null ? (a.yoc * 100).toLocaleString('pt-BR', {maximumFractionDigits: 1}) + '%' : '<span class="mut">—</span>'}</td></tr>`).join('') || '<tr><td colspan="9" class="mut">Nenhum ativo aqui.</td></tr>'}</tbody></table></div>
@@ -295,6 +365,7 @@ K.html = function () {
       <button class="bt peq perigo" id="b3-apagar">🗑 Apagar dados da B3</button>
     </div>
     ${estatisticas(c, todosProv)}
+    ${evolucao()}
     ${anos.length ? `<h3 style="margin:18px 0 6px;font-size:16px">Proventos por ano</h3>
     <div class="caixa rolar"><table class="tabela">
       <thead><tr><th>Ano</th>${clProv.map(cl => `<th>${esc(cl)}</th>`).join('')}<th>Total</th></tr></thead>
@@ -318,10 +389,10 @@ K.ligar = function (main) {
   const v = $('b3-vendidos'); if (v) v.onchange = () => { U.pref('carteira-vendidos', v.checked ? '1' : ''); App.desenhar(); };
   const ap = $('b3-apagar'); if (ap) ap.onclick = () => Dlg.abrir({
     titulo: 'Apagar dados da B3',
-    corpo: '<p style="margin:0">Apaga a movimentação e a posição importadas da B3 (só desta parte; contas e lançamentos ficam como estão). Dá para importar de novo depois.</p>',
+    corpo: '<p style="margin:0">Apaga a movimentação e as posições importadas da B3 (só desta parte; contas e lançamentos ficam como estão). Dá para importar de novo depois.</p>',
     textoSalvar: '🗑 Apagar',
     salvar: async () => {
-      const itens = [...Banco.de('b3mov'), ...Banco.de('b3pos')].map(U.copia);
+      const itens = [...Banco.de('b3mov'), ...Banco.de('b3pos'), ...Banco.de('b3hist')].map(U.copia);
       await Banco.apagar(itens.map(x => x.id));
       U.toast(`${itens.length} itens da B3 apagados`, () => Banco.salvar(itens));
     }
@@ -373,15 +444,122 @@ function estatisticas(c, todosProv) {
     <p class="mut" style="font-size:12px;margin:6px 0 0">${parcial ? '≈ Alguns ativos têm compras antes de ' + U.dataBR(c.de) + ' (fora da planilha): o preço médio deles usa só as compras conhecidas. ' : ''}São números para comparar, não recomendação de compra ou venda.</p>`;
 }
 
+// Evolução: uma linha por posição importada
+function evolucao() {
+  const fotos = Banco.de('b3hist').sort((a, b) => a.data < b.data ? 1 : -1);
+  if (!fotos.length) return '';
+  return `<h3 style="margin:18px 0 6px;font-size:16px">🗓️ Posições guardadas</h3>
+    <div class="caixa rolar"><table class="tabela"><thead><tr><th>Data</th><th>Valia</th><th>Diferença para a anterior</th></tr></thead>
+      <tbody>${fotos.map((f, i) => { const d = fotos[i + 1] ? U.cent(f.total - fotos[i + 1].total) : null;
+        return `<tr><td>${U.dataBR(f.data)}</td><td class="n"><b>${U.dinheiro(f.total)}</b></td><td class="n ${corDe(d)}">${d == null ? '<span class="mut">—</span>' : sinal(d)}</td></tr>`; }).join('')}</tbody></table>
+    <p class="mut" style="font-size:12px;margin:6px 0 0">Cada Posição que você importa fica guardada aqui. A diferença inclui o que você comprou ou vendeu no período.</p></div>`;
+}
+
+// ---------- Janela do ativo ----------
+const corDe = v => v > .005 ? 'entra' : v < -.005 ? 'sai' : '';
+const sinal = v => (v > 0 ? '+' : '') + U.dinheiro(v);
+const pctDe = v => `${v > 0 ? '+' : ''}${(v * 100).toLocaleString('pt-BR', {maximumFractionDigits: 1})}%`;
+const cotasTxt = q => q.toLocaleString('pt-BR', {maximumFractionDigits: 2});
+
+// Cada compra comparada com o preço de hoje
+function historico(a) {
+  const rolar = t => `<div class="rolar"><table class="tabela cart-hist" style="font-size:13px"><thead><tr><th>Data</th><th>Cotas</th><th>Por cota</th><th class="so-pc">Total</th><th class="so-pc">Vale hoje</th><th>Resultado</th></tr></thead><tbody>${t}</tbody></table></div>`;
+  const nota = (e, txt) => `<tr class="cart-nota"><td>${U.dataBR(e.data)}</td><td colspan="5" style="text-align:left;white-space:normal">${txt}</td></tr>`;
+  // No celular as colunas Total e Vale hoje somem; o total vai embaixo do preço
+  const total = v => `<br class="so-cel"><small class="mut so-cel">total ${U.dinheiro(v)}</small>`;
+  const compara = a.ativo && a.preco > 0;
+  const linha = e => {
+    if (e.tipo === 'desdobro') return nota(e, `Desdobro: +${cotasTxt(e.qtd)} cotas, sem pagar`);
+    if (e.tipo === 'bonus') return nota(e, `Bonificação: +${cotasTxt(e.qtd)} cotas, sem pagar`);
+    if (e.tipo === 'devolveu') return nota(e, `Devolução de capital: ${U.dinheiro(e.valor)} (diminui o que você pagou)`);
+    if (e.tipo === 'troca') return nota(e, `${esc(e.de)} virou ${esc(a.cod)}: ${cotasTxt(e.qtd)} cotas, com o custo de ${U.dinheiro(e.valor)}`);
+    if (e.tipo === 'virou') return nota(e, `Virou ${esc(e.cod)}: as compras continuam lá`);
+    if (e.tipo === 'venda') return `<tr><td>${U.dataBR(e.data)}<br><small class="mut">venda</small></td><td class="n">−${cotasTxt(e.qtd)}</td><td class="n">${U.dinheiro(e.qtd ? e.valor / e.qtd : 0)}${total(e.valor)}</td><td class="n so-pc">${U.dinheiro(e.valor)}</td>
+      <td class="mut so-pc">—</td><td class="n ${corDe(e.resultado)}">${sinal(e.resultado)}</td></tr>`;
+    const mudou = Math.abs(e.cotas - e.qtd) > .001, vale = e.cotas * a.preco, r = vale - e.valor;
+    return `<tr${e.saiu ? ' class="vendido"' : ''}><td>${U.dataBR(e.data)}<br><small class="mut">compra${e.cod !== a.cod ? ' de ' + esc(e.cod) : ''}</small></td>
+      <td class="n">${cotasTxt(e.cotas)}${mudou ? `<br><small class="mut">eram ${cotasTxt(e.qtd)}</small>` : ''}</td>
+      <td class="n">${U.dinheiro(e.cotas ? e.valor / e.cotas : 0)}${mudou ? `<br><small class="mut">era ${U.dinheiro(e.valor / e.qtd)}</small>` : ''}${total(e.valor)}</td>
+      <td class="n so-pc">${U.dinheiro(e.valor)}</td>
+      ${e.saiu || !compara ? `<td class="so-pc"></td><td class="mut">${e.saiu ? (a.trocou ? '' : 'já vendida') : '—'}</td>`
+        : `<td class="n so-pc">${U.dinheiro(vale)}</td><td class="n ${corDe(r)}">${sinal(U.cent(r))}<br><small>${pctDe(e.valor ? r / e.valor : 0)}</small></td>`}</tr>`;
+  };
+  if (!a.eventos.length) return '<p class="vazio">A planilha da B3 não traz as compras deste ativo.</p>';
+  const parte = a.ativo && (a.tirouFracao || a.eventos.some((e, i) => (e.tipo === 'venda' || e.tipo === 'devolveu') && a.eventos.slice(0, i).some(x => x.tipo === 'compra' && !x.saiu)));
+  return `${compara ? `<p class="mut" style="margin:0 0 6px;font-size:13px">Preço de ${U.dataBR(a.posData)}: <b>${U.dinheiro(a.preco)}</b> por cota. Para atualizar, importe a Posição de novo.</p>` : ''}
+    ${rolar(a.eventos.map(linha).join('') + (compara && a.pagou != null ? `<tr class="cart-total"><td>Hoje</td><td class="n">${cotasTxt(a.qtd)}</td><td class="n">${a.custoParcial ? '≈ ' : ''}${U.dinheiro(a.precoMedio)}${total(a.pagou)}</td><td class="n so-pc">${a.custoParcial ? '≈ ' : ''}${U.dinheiro(a.pagou)}</td>
+      <td class="n so-pc">${U.dinheiro(a.valor)}</td><td class="n ${corDe(a.ganho)}">${sinal(a.ganho)}<br><small>${pctDe(a.ganhoPct)}</small></td></tr>` : ''))}
+    <p class="mut" style="font-size:12px;margin:6px 0 0">${parte ? 'Você já vendeu ou recebeu de volta uma parte: ela sai pelo preço médio, por isso a linha Hoje não é a soma das compras. ' : ''}Só o preço: os proventos (${U.dinheiro(a.proventos)}) estão no Resumo.</p>
+    ${precosGuardados(a)}`;
+}
+function precosGuardados(a) {
+  const f = Banco.de('b3hist').filter(x => x.ativos?.[a.chave]?.[1]).sort((x, y) => x.data < y.data ? 1 : -1);
+  return f.length < 2 ? '' : `<p class="mut" style="font-size:13px;margin:12px 0 4px"><b>Preço em cada posição guardada</b></p>
+    <div class="acoes" style="gap:6px">${f.map(x => `<span class="pill">${U.dataBR(x.data)} · ${U.dinheiro(x.ativos[a.chave][1])}</span>`).join('')}</div>`;
+}
+
+// ---------- E se… (só faz contas: nada é gravado) ----------
+K.seCotaFor = (a, preco) => { const valor = U.cent(a.qtd * preco), ganho = U.cent(valor - a.pagou);
+  return {valor, muda: U.cent(valor - a.valor), ganho, ganhoPct: a.pagou ? ganho / a.pagou : 0, retorno: U.cent(ganho + a.proventos + a.realizado)}; };
+K.seComprar = (a, qtd, preco) => { const gasta = U.cent(qtd * preco), cotas = a.qtd + qtd, pagou = U.cent(a.pagou + gasta);
+  return {gasta, cotas, pagou, precoMedio: pagou / cotas, porMes: U.cent(a.provCota12 * cotas / 12), antes: U.cent(a.provCota12 * a.qtd / 12)}; };
+
+const linhaDe = (rot, v, cls = '') => `<div class="item" style="padding:5px 0"><div class="s" style="color:var(--ink)">${rot}</div><b class="n ${cls}">${v}</b></div>`;
+function simulador(a) {
+  return `<div class="cart-sim">
+    <section class="caixa"><b>Se a cota for a…</b>
+      <div class="cart-campos"><label>Preço da cota<input id="sm-preco" class="n" inputmode="decimal" autocomplete="off" value="${U.numero(a.preco)}"></label>
+        <label>Ou sobe/cai (%)<input id="sm-pct" class="n" inputmode="text" autocomplete="off" value="0"></label></div>
+      <div class="acoes" style="gap:6px">${[-20, -10, -5, 5, 10, 20].map(p => `<button type="button" class="bt peq" data-sm="${p}">${p > 0 ? '+' : '−'}${Math.abs(p)}%</button>`).join('')}</div>
+      <div id="sm-r1" aria-live="polite"></div></section>
+    <section class="caixa"><b>Se eu comprar mais…</b>
+      <div class="cart-campos"><label>Cotas<input id="sm-qtd" class="n" inputmode="decimal" autocomplete="off" value="10"></label>
+        <label>Preço que pagaria<input id="sm-compra" class="n" inputmode="decimal" autocomplete="off" value="${U.numero(a.preco)}"></label></div>
+      <div id="sm-r2" aria-live="polite"></div></section></div>
+    <p class="mut" style="font-size:12px;margin:8px 0 0">Só uma conta: nada é gravado. Não inclui imposto nem taxas. Os proventos por mês são a média dos últimos 12 meses por cota e podem mudar. Não é recomendação de compra ou venda.</p>`;
+}
+function ligarSimulador(a) {
+  const ap = a.custoParcial ? '≈ ' : '', aviso = '<p class="mut" style="margin:10px 0 0;font-size:13px">Digite um número maior que zero.</p>';
+  const lerPct = () => U.lerValor($('sm-pct').value.replace('%', '').replace('−', '-'));
+  const r1 = () => {
+    const p = U.lerValor($('sm-preco').value);
+    if (!(p > 0)) return $('sm-r1').innerHTML = aviso;
+    const r = K.seCotaFor(a, p);
+    $('sm-r1').innerHTML = linhaDe(`Suas ${cotasTxt(a.qtd)} cotas valeriam`, U.dinheiro(r.valor)) + linhaDe('Diferença para hoje', sinal(r.muda), corDe(r.muda))
+      + linhaDe(`Ganho/perda sobre os ${ap}${U.dinheiro(a.pagou)} que pagou`, `${sinal(r.ganho)} (${pctDe(r.ganhoPct)})`, corDe(r.ganho))
+      + linhaDe('Contando proventos e vendas até hoje', sinal(r.retorno), corDe(r.retorno));
+  };
+  const r2 = () => {
+    const q = U.lerValor($('sm-qtd').value), p = U.lerValor($('sm-compra').value);
+    if (!(q > 0 && p > 0)) return $('sm-r2').innerHTML = aviso;
+    const r = K.seComprar(a, q, p);
+    $('sm-r2').innerHTML = linhaDe('Gastaria', U.dinheiro(r.gasta)) + linhaDe('Ficaria com', `${cotasTxt(r.cotas)} cotas`)
+      + linhaDe('Preço médio', `${ap}${U.dinheiro(a.precoMedio)} → ${U.dinheiro(r.precoMedio)}`)
+      + linhaDe('Total pago', `${ap}${U.dinheiro(r.pagou)}`)
+      + (a.provCota12 ? linhaDe('Proventos por mês, em média', `${U.dinheiro(r.antes)} → ${U.dinheiro(r.porMes)}`, 'entra') : '');
+  };
+  const doPct = () => { const p = lerPct(); if (isNaN(p)) return; $('sm-preco').value = U.numero(Math.max(0, a.preco * (1 + p / 100))); r1(); };
+  $('sm-preco').oninput = () => { const p = U.lerValor($('sm-preco').value); if (p > 0) $('sm-pct').value = ((p / a.preco - 1) * 100).toLocaleString('pt-BR', {maximumFractionDigits: 1}); r1(); };
+  $('sm-pct').oninput = doPct;
+  document.querySelectorAll('[data-sm]').forEach(b => b.onclick = () => { $('sm-pct').value = b.dataset.sm; doPct(); });
+  $('sm-qtd').oninput = $('sm-compra').oninput = r2;
+  r1(); r2();
+}
+
+let parteAberta = 'resumo';
 function detalhe(k) {
   const a = K.calcular().lista.find(x => x.chave === k);
   if (!a) return;
+  // Renda fixa não tem cotas nem preço médio: mostra tudo junto, como antes
+  const podeSimular = a.classe !== 'Renda fixa' && a.ativo && a.pagou > 0 && a.preco > 0 && a.valor != null;
+  const partes = a.classe === 'Renda fixa' ? [] : [['resumo', 'Resumo'], ['compras', 'Compras'], ...(podeSimular ? [['ese', 'E se…']] : []), ['tudo', 'Movimentos']];
   const linha = (rot, v, cls = '') => `<div class="item" style="padding:4px 0"><div class="s" style="color:var(--ink)">${rot}</div><b class="n ${cls}">${v}</b></div>`;
   Dlg.abrir({
     titulo: `${ICONE[a.classe] || ''} ${a.cod}`,
     largo: true,
     corpo: `<p class="mut" style="margin:0 0 8px">${esc(a.nome)} · ${esc(a.classe)}${a.onde ? ' · ' + esc(a.onde) : ''}</p>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 24px">
+      ${partes.length > 1 ? `<div class="seg-rolar" style="margin-bottom:10px"><div class="seg" role="group" aria-label="O que mostrar">${partes.map(([p, n]) => `<button type="button" data-parte="${p}">${n}</button>`).join('')}</div></div>` : ''}
+      <div data-p="resumo"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 24px">
         ${a.classe !== 'Renda fixa' ? linha('Cotas hoje', (a.estimado ? '≈ ' : '') + a.qtd.toLocaleString('pt-BR', {maximumFractionDigits: 2})) : ''}
         ${a.valor != null ? linha('Vale hoje', U.dinheiro(a.valor)) : ''}
         ${a.comprado ? linha('Comprei', U.dinheiro(a.comprado), 'sai') : ''}
@@ -392,8 +570,8 @@ function detalhe(k) {
         ${a.preco && a.precoMedio && a.ativo ? linha('Preço de hoje × preço médio', `${U.dinheiro(a.preco)} (${a.preco >= a.precoMedio ? '+' : ''}${((a.preco / a.precoMedio - 1) * 100).toLocaleString('pt-BR', {maximumFractionDigits: 1})}%)`, a.preco >= a.precoMedio ? 'entra' : 'sai') : ''}
         ${a.pagou != null ? linha('Pagou pelas cotas de hoje', (a.custoParcial ? '≈ ' : '') + U.dinheiro(a.pagou)) : ''}
         ${a.ganho != null ? linha('Ganho/perda no preço', `${a.ganho >= 0 ? '+' : ''}${U.dinheiro(a.ganho)}`, a.ganho >= 0 ? 'entra' : 'sai') : ''}
-        ${a.incorporado ? linha('Fundo incorporado', `${U.dataBR(a.incorporado.data)}${a.incorporadoEm ? ' → ' + esc(a.incorporadoEm) + ' (o custo foi junto)' : ''}`) : ''}
-        ${a.veioDe ? linha('Veio da incorporação de', esc(a.veioDe) + ' (custo de lá)') : ''}
+        ${a.incorporado ? linha('Virou outro código', `${U.dataBR(a.incorporado.data)}${a.incorporadoEm ? ' → ' + esc(a.incorporadoEm) + ' (o custo foi junto)' : ''}`) : ''}
+        ${a.veioDe ? linha('Antes era', esc(a.veioDe) + ' (o custo veio junto)') : ''}
         ${a.realizado ? linha('Resultado das vendas', `${a.realizado >= 0 ? '+' : ''}${U.dinheiro(a.realizado)}`, a.realizado >= 0 ? 'entra' : 'sai') : ''}
         ${a.base ? linha('Retorno total (preço + proventos + vendas)', `${a.retorno >= 0 ? '+' : ''}${U.dinheiro(a.retorno)}${a.retornoPct != null ? ` (${(a.retornoPct * 100).toLocaleString('pt-BR', {maximumFractionDigits: 1})}%)` : ''}`, a.retorno >= 0 ? 'entra' : 'sai') : ''}
         ${a.prov12 ? linha('Proventos em 12 meses', U.dinheiro(a.prov12), 'entra') : ''}
@@ -402,13 +580,25 @@ function detalhe(k) {
         ${a.yoc ? linha('Anos para os proventos pagarem o que pagou', (1 / a.yoc).toLocaleString('pt-BR', {maximumFractionDigits: 1})) : ''}
         ${a.ultimoProv ? linha('Último provento', `${U.dataBR(a.ultimoProv.data)} · ${U.dinheiro(a.ultimoProv.valor)}`) : ''}
       </div>
-      ${a.custoParcial || a.vendeuSemCusto ? `<p class="mut" style="font-size:12px;margin:6px 0 0">≈ Parte das cotas foi comprada antes de ${U.dataBR(a.movs[0]?.data)} (fora da planilha da B3): o preço médio usa só as compras conhecidas.</p>` : ''}
-      <div style="max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:10px">
+      ${a.custoParcial || a.vendeuSemCusto ? `<p class="mut" style="font-size:12px;margin:6px 0 0">≈ Parte das cotas foi comprada antes de ${U.dataBR(a.movs[0]?.data)} (fora da planilha da B3): o preço médio usa só as compras conhecidas.</p>` : ''}</div>
+      ${partes.some(p => p[0] === 'compras') ? `<div data-p="compras">${historico(a)}</div>` : ''}${podeSimular ? `<div data-p="ese">${simulador(a)}</div>` : ''}
+      <div data-p="tudo" style="max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:10px">
         <table class="tabela" style="font-size:13px"><thead><tr><th>Data</th><th style="text-align:left">Movimento</th><th>Cotas</th><th>Valor</th></tr></thead><tbody>
         ${a.movs.slice().reverse().map(m => `<tr><td>${U.dataBR(m.data)}</td><td style="text-align:left;white-space:normal">${esc(m.mov)}${/inter/i.test(m.inst) ? '' : ' <span class="mut">· ' + esc((m.inst || '').split(' ').slice(0, 2).join(' ')) + '</span>'}</td>
           <td class="n">${PROVENTO[s(m.mov)] ? `<span class="mut">${m.qtd ? m.qtd.toLocaleString('pt-BR', {maximumFractionDigits: 2}) + ' cotas' : ''}</span>` : m.qtd ? (m.entra ? '+' : '−') + m.qtd.toLocaleString('pt-BR', {maximumFractionDigits: 2}) : ''}</td>
           <td class="n ${m.valor ? (m.entra ? 'entra' : 'sai') : ''}">${m.valor ? U.dinheiro(m.valor) : ''}</td></tr>`).join('')}
-        </tbody></table></div>`
+        </tbody></table></div>`,
+    aoAbrir(corpo) {
+      if (partes.length < 2) return;
+      const mostrar = p => {
+        parteAberta = p;
+        corpo.querySelectorAll('[data-p]').forEach(d => d.hidden = d.dataset.p !== p);
+        corpo.querySelectorAll('[data-parte]').forEach(b => b.setAttribute('aria-pressed', b.dataset.parte === p));
+      };
+      corpo.querySelectorAll('[data-parte]').forEach(b => b.onclick = () => mostrar(b.dataset.parte));
+      if (podeSimular) ligarSimulador(a);
+      mostrar(partes.some(x => x[0] === parteAberta) ? parteAberta : 'resumo');
+    }
   });
 }
 }

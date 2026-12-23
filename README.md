@@ -35,6 +35,9 @@ Na primeira vez o app cria as categorias padrão e a conta **Carteira**. Depois:
   limite usado e disponível (contando parcelas futuras); **Pagar fatura** (pode ser só uma parte).
 - **Orçamento**: limite por categoria, igual todo mês. Barras ✓ / ! (80%) / ✕ (passou) e aviso ao lançar um gasto.
   "✨ Sugerir pela média" preenche com a média dos 3 meses anteriores.
+- **Carteira na B3** (em Metas): importe a Movimentação e a Posição baixadas de investidor.b3.com.br. Toque num ativo para ver
+  **Compras** (cada compra comparada com o preço de hoje) e **E se…** (se a cota for a tal preço, se comprar mais cotas; nada é gravado).
+  Cada Posição importada fica guardada, para comparar depois.
 - **Metas**: "Viagem, R$ 6.000 até julho": mostra quanto guardar por mês. Investimentos ligados à meta contam nela.
 - **Investimentos**: aplicar, resgatar (pode tirar ou pôr numa conta) e **↻ Saldo** com o valor que o banco mostra.
   A diferença entre o saldo e o que foi aplicado é o rendimento.

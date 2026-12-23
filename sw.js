@@ -2,7 +2,7 @@
 // Arquivos do app: busca primeiro na internet (para pegar versões novas) e usa a cópia guardada se estiver offline.
 // Bibliotecas e fontes de fora (jsdelivr, Google Fonts): usa a cópia guardada, que não muda.
 // Os dados da nuvem (Supabase) não passam por aqui: o app já guarda a última cópia por conta própria.
-const CACHE = 'financas-v1.25';
+const CACHE = 'financas-v1.26';
 // O endereço github.io é dividido com os outros apps: aqui só pode apagar as cópias antigas DESTE app.
 const MEU = k => k.startsWith('financas-');
 const BASICOS = ['./', 'index.html', 'manifest.webmanifest', 'icones/icone-192.png'];
