@@ -76,12 +76,13 @@ const C = window.Calc = {
   // Extrato do mês, como no banco: saldo inicial + entrou − saiu = saldo final,
   // contando só o que já foi pago ou recebido. O que ainda falta (de qualquer mês até o fim deste)
   // fica separado em aReceber / aPagar, e "previsto" é o saldo final se tudo acontecer (igual à planilha).
+  // antesReceber / antesPagar: a parte do que falta que é de meses anteriores (atrasada).
   // Também devolve o saldo no fim de cada dia (para mostrar na lista).
   extrato(mes, contaId) {
     const contas = contaId ? [Banco.pegar(contaId)].filter(c => c?.tipo === 'conta') : C.contas();
     const ids = [...contas.map(c => c.id)];
     const inicio = `${mes}-01`, fim = U.diaDoMes(mes, 31);
-    let inicial = contas.reduce((t, c) => t + (+c.saldoInicial || 0), 0), entrou = 0, saiu = 0, aReceber = 0, aPagar = 0;
+    let inicial = contas.reduce((t, c) => t + (+c.saldoInicial || 0), 0), entrou = 0, saiu = 0, aReceber = 0, aPagar = 0, antesReceber = 0, antesPagar = 0;
     const porDia = new Map();
     for (const l of [...C.lancs()].sort((a, b) => a.data < b.data ? -1 : a.data > b.data ? 1 : 0)) {
       if (l.data > fim) break;
@@ -89,7 +90,7 @@ const C = window.Calc = {
       for (const id of ids) { feito += C.efeito(l, id, false); tudo += C.efeito(l, id, true); }
       const falta = tudo - feito;
       if (falta > 0) aReceber += falta; else aPagar -= falta;
-      if (l.data < inicio) { inicial += feito; continue; }
+      if (l.data < inicio) { inicial += feito; if (falta > 0) antesReceber += falta; else antesPagar -= falta; continue; }
       if (tudo || feito) porDia.set(l.data, (porDia.get(l.data) || 0) + feito);
       if (feito > 0) entrou += feito; else saiu -= feito;
     }
@@ -97,10 +98,11 @@ const C = window.Calc = {
     let s = inicial;
     for (const d of [...porDia.keys()].sort()) { s += porDia.get(d); saldoDia.set(d, U.cent(s)); }
     // Faturas dos cartões pagos por estas contas que ainda faltam pagar (vencem até o fim do mês) também são "a pagar"
-    for (const f of C.faturasAPagar(fim)) if (ids.includes(f.cartao.contaPag)) aPagar += f.falta;
+    for (const f of C.faturasAPagar(fim)) if (ids.includes(f.cartao.contaPag)) { aPagar += f.falta; if (f.vence < inicio) antesPagar += f.falta; }
     const final = U.cent(inicial + entrou - saiu);
     return {inicial: U.cent(inicial), entrou: U.cent(entrou), saiu: U.cent(saiu), final,
-      aReceber: U.cent(aReceber), aPagar: U.cent(aPagar), previsto: U.cent(final + aReceber - aPagar), saldoDia, contas};
+      aReceber: U.cent(aReceber), aPagar: U.cent(aPagar), previsto: U.cent(final + aReceber - aPagar),
+      antesReceber: U.cent(antesReceber), antesPagar: U.cent(antesPagar), saldoDia, contas};
   },
 
   // ---------- Cores das contas ----------

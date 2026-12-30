@@ -284,12 +284,13 @@ body.com-obs .lanc-cab .t-obs{text-align:left}
 .rf-tit{font-size:13px;font-weight:700;color:var(--mut);display:flex;gap:8px;align-items:center}
 .rf-num{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 12px;margin-top:2px}
 .rf-num small{display:block;font-size:12px;color:var(--mut);font-weight:600}
-.rf-num b{display:block;font-size:clamp(16px,2.3vw,22px);font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.rf-num>div>b{display:block;font-size:clamp(16px,2.3vw,22px);font-weight:800;letter-spacing:-.02em;white-space:nowrap}
 .rf-num .final{border-left:1px solid var(--line);padding-left:12px}
 .resumo-fixo.apagado .rf-num{opacity:.45}
 .rf-prev{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:13px;color:var(--mut)}
-.rf-prev b{white-space:nowrap}
-@media(max-width:640px){.resumo-fixo{top:0;margin-inline:-6px;padding:6px 12px 8px}.rf-num{grid-template-columns:1fr 1fr;gap:2px 10px}.rf-num .final{border-left:0;padding-left:0}.rf-num b{font-size:17px}}
+.rf-num span{display:block;font-size:12px;color:var(--mut)}
+.rf-num span b{white-space:nowrap}
+@media(max-width:640px){.resumo-fixo{top:0;margin-inline:-6px;padding:6px 12px 8px}.rf-num{grid-template-columns:1fr 1fr;gap:2px 10px}.rf-num .final{border-left:0;padding-left:0}.rf-num>div>b{font-size:17px}}
 .ponto{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;background:var(--cor,var(--mut))}
 .lanc[style*="--cor"]{box-shadow:inset 4px 0 0 var(--cor)}
 .lanc[style*="--cor"] .onde::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--cor);margin-right:5px;vertical-align:1px}
@@ -527,9 +528,9 @@ dialog .ap-pct input:not([type=checkbox]){width:66px;height:36px;text-align:righ
 <div id="dica" hidden></div>
 
 <!-- O ?v= é a versão do app (js/versao.js): ao mudar, o navegador baixa os arquivos novos -->
-<script src="js/versao.js?v=1.27"></script>
-<script src="js/config.js?v=1.27"></script>
-<script src="js/acesso.js?v=1.27"></script>
+<script src="js/versao.js?v=1.28"></script>
+<script src="js/config.js?v=1.28"></script>
+<script src="js/acesso.js?v=1.28"></script>
 <script>
 Acesso.iniciar({
   nome: 'Minhas Finanças',
@@ -539,28 +540,28 @@ Acesso.iniciar({
   avisar: t => U.toast(t)
 });
 </script>
-<script src="js/util.js?v=1.27"></script>
-<script src="js/banco.js?v=1.27"></script>
-<script src="js/calculos.js?v=1.27"></script>
-<script src="js/dialogo.js?v=1.27"></script>
-<script src="js/graficos.js?v=1.27"></script>
-<script src="js/inicio.js?v=1.27"></script>
-<script src="js/lancamentos.js?v=1.27"></script>
-<script src="js/cartoes.js?v=1.27"></script>
-<script src="js/orcamento.js?v=1.27"></script>
-<script src="js/metas.js?v=1.27"></script>
-<script src="js/carteira.js?v=1.27"></script>
-<script src="js/aporte.js?v=1.27"></script>
-<script src="js/ajustes.js?v=1.27"></script>
-<script src="js/importar.js?v=1.27"></script>
-<script src="js/planilha.js?v=1.27"></script>
-<script src="js/perfis.js?v=1.27"></script>
-<script src="js/bancos.js?v=1.27"></script>
-<script src="js/faturas.js?v=1.27"></script>
-<script src="js/pdfs.js?v=1.27"></script>
-<script src="js/regras.js?v=1.27"></script>
-<script src="js/relatorios.js?v=1.27"></script>
-<script src="js/app.js?v=1.27"></script>
-<script src="js/instalar.js?v=1.27"></script>
+<script src="js/util.js?v=1.28"></script>
+<script src="js/banco.js?v=1.28"></script>
+<script src="js/calculos.js?v=1.28"></script>
+<script src="js/dialogo.js?v=1.28"></script>
+<script src="js/graficos.js?v=1.28"></script>
+<script src="js/inicio.js?v=1.28"></script>
+<script src="js/lancamentos.js?v=1.28"></script>
+<script src="js/cartoes.js?v=1.28"></script>
+<script src="js/orcamento.js?v=1.28"></script>
+<script src="js/metas.js?v=1.28"></script>
+<script src="js/carteira.js?v=1.28"></script>
+<script src="js/aporte.js?v=1.28"></script>
+<script src="js/ajustes.js?v=1.28"></script>
+<script src="js/importar.js?v=1.28"></script>
+<script src="js/planilha.js?v=1.28"></script>
+<script src="js/perfis.js?v=1.28"></script>
+<script src="js/bancos.js?v=1.28"></script>
+<script src="js/faturas.js?v=1.28"></script>
+<script src="js/pdfs.js?v=1.28"></script>
+<script src="js/regras.js?v=1.28"></script>
+<script src="js/relatorios.js?v=1.28"></script>
+<script src="js/app.js?v=1.28"></script>
+<script src="js/instalar.js?v=1.28"></script>
 </body>
 </html>

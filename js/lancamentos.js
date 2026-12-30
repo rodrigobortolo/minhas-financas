@@ -201,10 +201,14 @@ Telas.lancamentos = {
         <div><small>Falta pagar</small><b class="n sai">${U.dinheiro(fa.falta)}</b></div>
         <div class="final"><small>Vence</small><b class="n">${U.dataBR(fa.vence)}</b></div>`;
     } else {
+      // Da esquerda para a direita a conta fecha: saldo inicial + entra − sai = previsto.
+      // Se nada aconteceu ainda, mostra direto o que falta (A receber); se já aconteceu uma parte, o que falta vai embaixo.
+      const falta = ex.aReceber || ex.aPagar;
+      const parte = (feito, resta, nomeFeito, nomeResta, sinal, cls) => { const so = !feito && resta;
+        return `<div><small>${so ? nomeResta : nomeFeito}</small><b class="n ${cls}">${sinal}${U.dinheiro(so ? resta : feito)}</b>${feito && resta ? `<span class="n">${nomeResta.toLowerCase()} <b class="${cls}">${sinal}${U.dinheiro(resta)}</b></span>` : ''}</div>`; };
       faixa = `<div><small>Saldo inicial</small><b class="n">${U.dinheiro(ex.inicial)}</b></div>
-        <div><small>Entrou</small><b class="n entra">+${U.dinheiro(ex.entrou)}</b></div>
-        <div><small>Saiu</small><b class="n sai">−${U.dinheiro(ex.saiu)}</b></div>
-        <div class="final"><small>Saldo final</small><b class="n${ex.final < 0 ? ' sai' : ''}">${U.dinheiro(ex.final)}</b></div>`;
+        ${parte(ex.entrou, ex.aReceber, 'Entrou', 'A receber', '+', 'entra')}${parte(ex.saiu, ex.aPagar, 'Saiu', 'A pagar', '−', 'sai')}
+        <div class="final"><small>${falta ? `Previsto para ${U.dataCurta(U.diaDoMes(App.mes, 31))}` : 'Saldo final'}</small><b class="n${ex.previsto < 0 ? ' sai' : ''}">${U.dinheiro(ex.previsto)}</b>${falta && (ex.entrou || ex.saiu) ? `<span class="n">até agora <b>${U.dinheiro(ex.final)}</b></span>` : ''}</div>`;
     }
     const titulo = ondeSel ? `${cartaoSel ? '💳 ' : ''}${esc(ondeSel.nome)} · ${U.nomeMes(App.mes)}` : `Todas as contas · ${U.nomeMes(App.mes)}`;
     const opc = (v, t, sel) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(t)}</option>`;
@@ -217,7 +221,7 @@ Telas.lancamentos = {
       <div class="resumo-fixo${varios ? ' apagado' : ''}" style="${cor ? `--cor:${cor}` : ''}" title="${busca ? 'A busca procura em todos os meses; os números são do mês escolhido' : ''}">
         <div class="rf-tit"><span class="ponto"></span>${titulo}</div>
         <div class="rf-num">${faixa}</div>
-        ${ex && (ex.aReceber || ex.aPagar) ? `<div class="rf-prev">Ainda falta${ex.aReceber ? ` <b class="entra">+${U.dinheiro(ex.aReceber)}</b> a receber` : ''}${ex.aReceber && ex.aPagar ? ' e' : ''}${ex.aPagar ? ` <b class="sai">−${U.dinheiro(ex.aPagar)}</b> a pagar` : ''} → saldo previsto <b>${U.dinheiro(ex.previsto)}</b></div>` : ''}
+        ${ex && (ex.antesReceber || ex.antesPagar) ? `<div class="rf-prev">⚠ Conta também o que ficou sem marcar em meses anteriores: ${[ex.antesReceber && `${U.dinheiro(ex.antesReceber)} a receber`, ex.antesPagar && `${U.dinheiro(ex.antesPagar)} a pagar`].filter(Boolean).join(' e ')}</div>` : ''}
       </div>
       <div class="filtros">
         <input type="search" id="l-busca" placeholder="Buscar em todos os meses…" value="${esc(f.busca || '')}" aria-label="Buscar">
